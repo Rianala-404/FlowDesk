@@ -15,13 +15,13 @@ Depuis l’interface, un administrateur compose un formulaire, dessine un circui
 - **Notifications** : dans l’application (cloche, page dédiée, lecture) et par e-mail (tâche à valider, demande approuvée ou refusée) via Brevo.
 - **Tableaux de bord** : adaptés au rôle — statistiques d’activité pour l’administrateur, demandes en cours pour l’employé, file de validations pour l’approbateur.
 
-Une démonstration publique, sans inscription, fait tourner une entreprise fictive (Miaraka Distribution) avec quatre personas (admin, employé, deux approbateurs), quatre processus d’exemple (achat, congé, note de frais, intervention technique) et une vingtaine de demandes déjà réparties dans tous les statuts. Un guide en quatre étapes est affiché sur le tableau de bord de la démo.
+La démonstration, sans inscription, fait tourner une entreprise fictive (Miaraka Distribution) avec quatre personas (admin, employé, deux approbateurs), quatre processus d’exemple (achat, congé, note de frais, intervention technique) et une vingtaine de demandes déjà réparties dans tous les statuts. Un guide en quatre étapes est affiché sur le tableau de bord de la démo.
 
 ## Stack et choix
 
 - **Front** : React 19, TypeScript strict, Vite, Tailwind CSS 4, TanStack Query, React Router. L’éditeur de circuit s’appuie sur React Flow, avec un positionnement automatique calculé par dagre et une vue « étape sélectionnée » éditable au clavier.
 - **API** : Hono sur Cloudflare Workers (et un serveur Node pour le développement local). J’ai préféré une API unique à du code métier disséminé dans des fonctions SQL : les mêmes services servent le local et la production.
-- **Base** : PostgreSQL. En local, `pnpm dev` démarre un PostgreSQL embarqué : Docker n’est pas nécessaire. En production, les migrations SQL de `supabase/migrations/` s’appliquent sur n’importe quel PostgreSQL (j’utilise l’offre gratuite Supabase).
+- **Base** : PostgreSQL. En local, `pnpm dev` démarre un PostgreSQL embarqué : Docker n’est pas nécessaire. En production, les migrations SQL de `supabase/migrations/` s’appliquent sur n’importe quel PostgreSQL (prévu pour l’offre gratuite Supabase).
 - **Moteur de circuit** : module TypeScript pur dans `shared/workflow/`. Il ne dépend ni du DOM ni du serveur et sert à la fois à la simulation dans l’éditeur et à l’exécution réelle des demandes. Les transitions sont appliquées dans une transaction avec verrou de ligne.
 - **Authentification** : sessions opaques hachées en base, mots de passe dérivés en PBKDF2-SHA256 (210 000 itérations) via WebCrypto, jetons d’invitation et de réinitialisation à usage unique.
 - **E-mails** : boîte d’envoi (`email_outbox`) écrite dans la même transaction que l’action, puis traitée avec réessais. En développement, les e-mails sont capturés et consultables sur `/dev/mail` ; en production, ils partent par l’API Brevo.
