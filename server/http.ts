@@ -70,9 +70,7 @@ export function appLink(config: AppConfig, path: string): string {
 
 export function clientKey(c: AppContext): string {
   return (
-    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-    c.req.header("x-real-ip") ??
-    "local"
+    c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? c.req.header("x-real-ip") ?? "local"
   );
 }
 
@@ -99,7 +97,11 @@ export function createRateLimiter(): RateLimiter {
       }
       bucket.count += 1;
       if (bucket.count > limit) {
-        throw new ApiError(429, "TOO_MANY_REQUESTS", "Trop de tentatives. Réessayez dans quelques minutes.");
+        throw new ApiError(
+          429,
+          "TOO_MANY_REQUESTS",
+          "Trop de tentatives. Réessayez dans quelques minutes.",
+        );
       }
     },
   };

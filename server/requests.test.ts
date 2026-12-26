@@ -1,5 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import type { ProcessDetailDTO, ProcessListItemDTO, RequestDetailDTO, TeamResponse } from "../shared/api";
+import type {
+  ProcessDetailDTO,
+  ProcessListItemDTO,
+  RequestDetailDTO,
+  TeamResponse,
+} from "../shared/api";
 import type { FormSchema, WorkflowDefinition } from "../shared/schemas";
 import {
   api,
@@ -134,12 +139,15 @@ describe("demandes et validations dans la démonstration", () => {
 
     // Téléchargement de la pièce jointe par le demandeur.
     const attachmentId = afterSubmit.attachments[0]!.id;
-    const download = await ctx.app.request(`/api/requests/${requestId}/attachments/${attachmentId}/download`, {
-      headers: {
-        authorization: `Bearer ${hery.token}`,
-        "x-sandbox-persona": hery.headers["x-sandbox-persona"]!,
+    const download = await ctx.app.request(
+      `/api/requests/${requestId}/attachments/${attachmentId}/download`,
+      {
+        headers: {
+          authorization: `Bearer ${hery.token}`,
+          "x-sandbox-persona": hery.headers["x-sandbox-persona"]!,
+        },
       },
-    });
+    );
     expect(download.status).toBe(200);
     expect(download.headers.get("content-type")).toBe("application/pdf");
     expect(download.headers.get("content-disposition")).toContain("attachment");
@@ -192,7 +200,9 @@ describe("demandes et validations dans la démonstration", () => {
     const fanja = personaHeaders(sandbox, "fanja");
     const fanjaDetail = await detailAs(sandbox, "fanja", requestId);
     expect(fanjaDetail.myPendingTaskId).toBeTruthy();
-    const comptabiliteTask = fanjaDetail.tasks.find((task) => task.nodeLabel === "Validation comptabilité" && task.status === "pending")!;
+    const comptabiliteTask = fanjaDetail.tasks.find(
+      (task) => task.nodeLabel === "Validation comptabilité" && task.status === "pending",
+    )!;
     const fanjaDecision = await api(ctx.app, "POST", `/api/requests/${requestId}/decision`, {
       token: fanja.token,
       headers: fanja.headers,
@@ -203,7 +213,9 @@ describe("demandes et validations dans la démonstration", () => {
     const afterFanja = await detailAs(sandbox, "aina", requestId);
     expect(afterFanja.request.status).toBe("in_progress");
     expect(afterFanja.tasks.filter((task) => task.status === "pending")).toHaveLength(1);
-    expect(afterFanja.tasks.filter((task) => task.status === "pending")[0]!.nodeLabel).toBe("Validation direction");
+    expect(afterFanja.tasks.filter((task) => task.status === "pending")[0]!.nodeLabel).toBe(
+      "Validation direction",
+    );
 
     const directionTaskId = afterFanja.myPendingTaskId!;
     const ainaDecision = await api(ctx.app, "POST", `/api/requests/${requestId}/decision`, {
@@ -230,13 +242,19 @@ describe("demandes et validations dans la démonstration", () => {
     expect(notifications.status).toBe(200);
     expect(notifications.data.unreadCount).toBeGreaterThan(0);
     const approvalNotification = notifications.data.notifications.find(
-      (item: { type: string; requestId: string }) => item.requestId === requestId && item.type === "request_approved",
+      (item: { type: string; requestId: string }) =>
+        item.requestId === requestId && item.type === "request_approved",
     );
     expect(approvalNotification).toBeTruthy();
-    const readOne = await api(ctx.app, "POST", `/api/notifications/${approvalNotification.id}/read`, {
-      token: hery.token,
-      headers: hery.headers,
-    });
+    const readOne = await api(
+      ctx.app,
+      "POST",
+      `/api/notifications/${approvalNotification.id}/read`,
+      {
+        token: hery.token,
+        headers: hery.headers,
+      },
+    );
     expect(readOne.status).toBe(200);
     const readAll = await api(ctx.app, "POST", "/api/notifications/read-all", {
       token: hery.token,
@@ -272,7 +290,9 @@ describe("demandes et validations dans la démonstration", () => {
     expect(heryDashboard.data.isAdmin).toBe(false);
     expect(heryDashboard.data.stats).toBeNull();
     expect(heryDashboard.data.myRequests.open.length).toBeGreaterThan(0);
-    expect(heryDashboard.data.processesToStart.map((item: { name: string }) => item.name)).toContain("Demande d’achat");
+    expect(
+      heryDashboard.data.processesToStart.map((item: { name: string }) => item.name),
+    ).toContain("Demande d’achat");
   });
 
   it("annule les branches sœurs quand une validation refuse", async () => {
@@ -305,7 +325,9 @@ describe("demandes et validations dans la démonstration", () => {
     ).toBe(200);
 
     const fanjaDetail = await detailAs(sandbox, "fanja", requestId);
-    const comptabiliteTask = fanjaDetail.tasks.find((task) => task.status === "pending" && task.nodeLabel === "Validation comptabilité")!;
+    const comptabiliteTask = fanjaDetail.tasks.find(
+      (task) => task.status === "pending" && task.nodeLabel === "Validation comptabilité",
+    )!;
     const ainaDetail = await detailAs(sandbox, "aina", requestId);
     const directionTaskId = ainaDetail.myPendingTaskId!;
 
@@ -352,7 +374,8 @@ describe("demandes et validations dans la démonstration", () => {
     });
     expect(
       cancelledNotice.data.notifications.some(
-        (item: { requestId: string; type: string }) => item.requestId === requestId && item.type === "task_cancelled",
+        (item: { requestId: string; type: string }) =>
+          item.requestId === requestId && item.type === "task_cancelled",
       ),
     ).toBe(true);
 
@@ -392,14 +415,19 @@ describe("demandes et validations dans la démonstration", () => {
     const negative = await api(ctx.app, "PATCH", `/api/requests/${requestId}`, {
       token: hery.token,
       headers: hery.headers,
-      body: { data: { objet: "Test", montant: -10, categorie: "Transport", date_depense: "2026-12-18" } },
+      body: {
+        data: { objet: "Test", montant: -10, categorie: "Transport", date_depense: "2026-12-18" },
+      },
     });
     expect(negative.status).toBe(422);
     expect(negative.data.error.fields.montant).toBeTruthy();
 
     const tooBig = new FormData();
     tooBig.append("fieldId", "justificatif");
-    tooBig.append("file", new File([new Uint8Array(5 * 1024 * 1024 + 1)], "enorme.pdf", { type: "application/pdf" }));
+    tooBig.append(
+      "file",
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "enorme.pdf", { type: "application/pdf" }),
+    );
     const tooBigResponse = await api(ctx.app, "POST", `/api/requests/${requestId}/attachments`, {
       token: hery.token,
       headers: hery.headers,
@@ -409,7 +437,10 @@ describe("demandes et validations dans la démonstration", () => {
 
     const fakePdf = new FormData();
     fakePdf.append("fieldId", "justificatif");
-    fakePdf.append("file", new File(["<html><script>alert(1)</script></html>"], "faux.pdf", { type: "application/pdf" }));
+    fakePdf.append(
+      "file",
+      new File(["<html><script>alert(1)</script></html>"], "faux.pdf", { type: "application/pdf" }),
+    );
     const fakeResponse = await api(ctx.app, "POST", `/api/requests/${requestId}/attachments`, {
       token: hery.token,
       headers: hery.headers,
@@ -419,12 +450,20 @@ describe("demandes et validations dans la démonstration", () => {
 
     const executable = new FormData();
     executable.append("fieldId", "justificatif");
-    executable.append("file", new File(["MZ"], "programme.exe", { type: "application/x-msdownload" }));
-    const executableResponse = await api(ctx.app, "POST", `/api/requests/${requestId}/attachments`, {
-      token: hery.token,
-      headers: hery.headers,
-      formData: executable,
-    });
+    executable.append(
+      "file",
+      new File(["MZ"], "programme.exe", { type: "application/x-msdownload" }),
+    );
+    const executableResponse = await api(
+      ctx.app,
+      "POST",
+      `/api/requests/${requestId}/attachments`,
+      {
+        token: hery.token,
+        headers: hery.headers,
+        formData: executable,
+      },
+    );
     expect(executableResponse.status).toBe(415);
 
     const goodForm = new FormData();
@@ -495,7 +534,12 @@ describe("demandes et validations dans la démonstration", () => {
     const invalidWorkflow: WorkflowDefinition = {
       nodes: [
         { id: "start", type: "start" },
-        { id: "manager", type: "approval", label: "Validation du responsable", assignee: { type: "requester_manager" } },
+        {
+          id: "manager",
+          type: "approval",
+          label: "Validation du responsable",
+          assignee: { type: "requester_manager" },
+        },
         {
           id: "cond",
           type: "condition",
@@ -531,15 +575,14 @@ describe("demandes et validations dans la démonstration", () => {
     expect(failedPublish.status).toBe(422);
     expect(failedPublish.data.error.code).toBe("VALIDATION_FAILED");
     expect(
-      failedPublish.data.error.issues.some((issue: { code: string }) => issue.code === "condition_branches"),
+      failedPublish.data.error.issues.some(
+        (issue: { code: string }) => issue.code === "condition_branches",
+      ),
     ).toBe(true);
 
     const workflowV1: WorkflowDefinition = {
       ...invalidWorkflow,
-      edges: [
-        ...invalidWorkflow.edges,
-        { id: "e5", from: "cond", to: "end", branch: "no" },
-      ],
+      edges: [...invalidWorkflow.edges, { id: "e5", from: "cond", to: "end", branch: "no" }],
     };
     const savedValid = await api(ctx.app, "PUT", `/api/processes/${processId}/draft`, {
       token: aina.token,
@@ -573,10 +616,15 @@ describe("demandes et validations dans la démonstration", () => {
     ).toBe(200);
 
     // L’admin prépare et publie la version 2 avec un seuil à 200 Ar.
-    const newDraft = await api<{ versionId: string }>(ctx.app, "POST", `/api/processes/${processId}/draft`, {
-      token: aina.token,
-      headers: aina.headers,
-    });
+    const newDraft = await api<{ versionId: string }>(
+      ctx.app,
+      "POST",
+      `/api/processes/${processId}/draft`,
+      {
+        token: aina.token,
+        headers: aina.headers,
+      },
+    );
     expect(newDraft.status).toBe(201);
     const workflowV2: WorkflowDefinition = {
       ...workflowV1,
@@ -610,10 +658,9 @@ describe("demandes et validations dans la démonstration", () => {
     });
     expect(detail.status).toBe(200);
     expect(detail.data.published?.versionNumber).toBe(2);
-    expect(detail.data.versions.map((version) => `${version.versionNumber}:${version.status}`)).toEqual([
-      "2:published",
-      "1:retired",
-    ]);
+    expect(
+      detail.data.versions.map((version) => `${version.versionNumber}:${version.status}`),
+    ).toEqual(["2:published", "1:retired"]);
     expect(detail.data.canCreateDraft).toBe(true);
 
     // La demande commencée avant la publication reste sur la version 1 et suit son seuil.
@@ -687,13 +734,14 @@ describe("demandes et validations dans la démonstration", () => {
       token: hery.token,
       headers: hery.headers,
     });
-    expect(heryOptions.data.processes.some((item: { id: string }) => item.id === processId)).toBe(false);
+    expect(heryOptions.data.processes.some((item: { id: string }) => item.id === processId)).toBe(
+      false,
+    );
     const publishArchived = await api(ctx.app, "POST", `/api/processes/${processId}/draft`, {
       token: aina.token,
       headers: aina.headers,
     });
     expect(publishArchived.status).toBe(409);
-
   });
 
   it("limite les actions dans la sandbox et protège la réinitialisation", async () => {

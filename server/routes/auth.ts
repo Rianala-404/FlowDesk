@@ -1,10 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type {
-  AuthSessionResponse,
-  InvitationPublicDTO,
-  MeResponse,
-} from "../../shared/api";
+import type { AuthSessionResponse, InvitationPublicDTO, MeResponse } from "../../shared/api";
 import {
   createAuthMiddleware,
   getAuth,
@@ -131,16 +127,23 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
     );
     const strengthError = validatePasswordStrength(body.password);
     if (strengthError) {
-      throw new ApiError(422, "VALIDATION_ERROR", strengthError, { fields: { password: strengthError } });
+      throw new ApiError(422, "VALIDATION_ERROR", strengthError, {
+        fields: { password: strengthError },
+      });
     }
     const passwordHash = await hashPassword(body.password);
     const rawToken = randomToken(32);
     const tokenHash = await sha256Hex(rawToken);
     try {
       await sql.begin(async (tx) => {
-        const existing = await tx`select id from public.users where lower(email) = ${body.email} limit 1`;
+        const existing =
+          await tx`select id from public.users where lower(email) = ${body.email} limit 1`;
         if (existing.length > 0) {
-          throw new ApiError(409, "EMAIL_TAKEN", "Un compte existe déjà avec cette adresse e-mail. Connectez-vous.");
+          throw new ApiError(
+            409,
+            "EMAIL_TAKEN",
+            "Un compte existe déjà avec cette adresse e-mail. Connectez-vous.",
+          );
         }
         const [user] = await tx<{ id: string }[]>`
           insert into public.users (email, name, password_hash)
@@ -169,7 +172,11 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
     } catch (error) {
       if (error instanceof ApiError) throw error;
       if ((error as { code?: string }).code === "23505") {
-        throw new ApiError(409, "EMAIL_TAKEN", "Un compte existe déjà avec cette adresse e-mail. Connectez-vous.");
+        throw new ApiError(
+          409,
+          "EMAIL_TAKEN",
+          "Un compte existe déjà avec cette adresse e-mail. Connectez-vous.",
+        );
       }
       throw error;
     }
@@ -186,7 +193,9 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
   routes.post("/verify-email", async (c) => {
     const body = await parseJson(c, z.object({ token: z.string().min(10).max(200) }));
     const tokenHash = await sha256Hex(body.token);
-    const rows = await sql<{ id: string; user_id: string; expires_at: string | Date; used_at: string | Date | null }[]>`
+    const rows = await sql<
+      { id: string; user_id: string; expires_at: string | Date; used_at: string | Date | null }[]
+    >`
       select id, user_id, expires_at, used_at
       from public.email_tokens
       where token_hash = ${tokenHash} and type = 'verify_email'
@@ -222,7 +231,9 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
   routes.post("/resend-verification", async (c) => {
     limiter.check(`resend:${clientKey(c)}`, 6, 10 * 60 * 1000);
     const body = await parseJson(c, z.object({ email: emailField }));
-    const users = await sql<{ id: string; name: string; email: string; email_verified_at: string | Date | null }[]>`
+    const users = await sql<
+      { id: string; name: string; email: string; email_verified_at: string | Date | null }[]
+    >`
       select id, name, email, email_verified_at from public.users where lower(email) = ${body.email} limit 1
     `;
     const user = users[0];
@@ -256,15 +267,20 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
 
   routes.post("/login", async (c) => {
     limiter.check(`login:${clientKey(c)}`, 30, 10 * 60 * 1000);
-    const body = await parseJson(c, z.object({ email: emailField, password: z.string().min(1).max(200) }));
+    const body = await parseJson(
+      c,
+      z.object({ email: emailField, password: z.string().min(1).max(200) }),
+    );
     limiter.check(`login-email:${body.email}`, 12, 10 * 60 * 1000);
-    const users = await sql<{
-      id: string;
-      name: string;
-      email: string;
-      password_hash: string;
-      email_verified_at: string | Date | null;
-    }[]>`
+    const users = await sql<
+      {
+        id: string;
+        name: string;
+        email: string;
+        password_hash: string;
+        email_verified_at: string | Date | null;
+      }[]
+    >`
       select id, name, email, password_hash, email_verified_at
       from public.users where lower(email) = ${body.email} limit 1
     `;
@@ -277,9 +293,14 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
       throw new ApiError(401, "INVALID_CREDENTIALS", "Adresse e-mail ou mot de passe incorrect.");
     }
     if (!user.email_verified_at) {
-      throw new ApiError(403, "EMAIL_NOT_VERIFIED", "Confirmez votre adresse e-mail avant de vous connecter.", {
-        fields: { email: user.email },
-      });
+      throw new ApiError(
+        403,
+        "EMAIL_NOT_VERIFIED",
+        "Confirmez votre adresse e-mail avant de vous connecter.",
+        {
+          fields: { email: user.email },
+        },
+      );
     }
     const payload = await issueSession(sql, user.id);
     return c.json(payload);
@@ -373,13 +394,20 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
   });
 
   routes.post("/reset-password", async (c) => {
-    const body = await parseJson(c, z.object({ token: z.string().min(10).max(200), password: passwordField }));
+    const body = await parseJson(
+      c,
+      z.object({ token: z.string().min(10).max(200), password: passwordField }),
+    );
     const strengthError = validatePasswordStrength(body.password);
     if (strengthError) {
-      throw new ApiError(422, "VALIDATION_ERROR", strengthError, { fields: { password: strengthError } });
+      throw new ApiError(422, "VALIDATION_ERROR", strengthError, {
+        fields: { password: strengthError },
+      });
     }
     const tokenHash = await sha256Hex(body.token);
-    const rows = await sql<{ id: string; user_id: string; expires_at: string | Date; used_at: string | Date | null }[]>`
+    const rows = await sql<
+      { id: string; user_id: string; expires_at: string | Date; used_at: string | Date | null }[]
+    >`
       select id, user_id, expires_at, used_at
       from public.email_tokens
       where token_hash = ${tokenHash} and type = 'reset_password'
@@ -387,7 +415,11 @@ export function createAuthRoutes(deps: Deps): Hono<AppEnv> {
     `;
     const row = rows[0];
     if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) {
-      throw new ApiError(400, "INVALID_TOKEN", "Ce lien de réinitialisation est invalide ou expiré.");
+      throw new ApiError(
+        400,
+        "INVALID_TOKEN",
+        "Ce lien de réinitialisation est invalide ou expiré.",
+      );
     }
     const passwordHash = await hashPassword(body.password);
     await sql.begin(async (tx) => {
@@ -468,7 +500,11 @@ export function createInvitationPublicRoutes(deps: Deps): Hono<AppEnv> {
       throw new ApiError(409, "INVITATION_REVOKED", "Cette invitation a été annulée.");
     }
     if (new Date(row.expires_at).getTime() <= Date.now()) {
-      throw new ApiError(409, "INVITATION_EXPIRED", "Cette invitation a expiré. Demandez-en une nouvelle.");
+      throw new ApiError(
+        409,
+        "INVITATION_EXPIRED",
+        "Cette invitation a expiré. Demandez-en une nouvelle.",
+      );
     }
     const body = await parseJson(
       c,
@@ -476,9 +512,12 @@ export function createInvitationPublicRoutes(deps: Deps): Hono<AppEnv> {
     );
     const strengthError = validatePasswordStrength(body.password);
     if (strengthError) {
-      throw new ApiError(422, "VALIDATION_ERROR", strengthError, { fields: { password: strengthError } });
+      throw new ApiError(422, "VALIDATION_ERROR", strengthError, {
+        fields: { password: strengthError },
+      });
     }
-    const existing = await sql`select id from public.users where lower(email) = lower(${row.email}) limit 1`;
+    const existing =
+      await sql`select id from public.users where lower(email) = lower(${row.email}) limit 1`;
     if (existing.length > 0) {
       throw new ApiError(
         409,
@@ -536,4 +575,3 @@ export function createInvitationPublicRoutes(deps: Deps): Hono<AppEnv> {
 
   return routes;
 }
-

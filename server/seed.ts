@@ -94,7 +94,13 @@ function buildProcessDefinitions(roles: Record<RoleKey, SeedRole>) {
         required: true,
         placeholder: "Expliquez l’usage prévu et pourquoi cet achat est nécessaire.",
       },
-      { id: "montant", type: "amount", label: "Montant estimé", required: true, validation: { min: 0 } },
+      {
+        id: "montant",
+        type: "amount",
+        label: "Montant estimé",
+        required: true,
+        validation: { min: 0 },
+      },
       {
         id: "categorie",
         type: "select",
@@ -115,7 +121,9 @@ function buildProcessDefinitions(roles: Record<RoleKey, SeedRole>) {
   const achatWorkflow = (threshold: number): WorkflowDefinition => ({
     nodes: [
       { id: "start", type: "start", label: "Soumission de la demande" },
-      approvalNode("validation_responsable", "Validation du responsable", { type: "requester_manager" }),
+      approvalNode("validation_responsable", "Validation du responsable", {
+        type: "requester_manager",
+      }),
       {
         id: "condition_montant",
         type: "condition",
@@ -167,7 +175,9 @@ function buildProcessDefinitions(roles: Record<RoleKey, SeedRole>) {
   const congeWorkflow: WorkflowDefinition = {
     nodes: [
       { id: "start", type: "start", label: "Soumission de la demande" },
-      approvalNode("validation_responsable", "Validation du responsable", { type: "requester_manager" }),
+      approvalNode("validation_responsable", "Validation du responsable", {
+        type: "requester_manager",
+      }),
       approvalNode("validation_rh", "Validation RH", { type: "role", roleId: roles.rh.id }),
       { id: "fin_approuvee", type: "end", outcome: "approved", label: "Demande approuvée" },
     ],
@@ -181,7 +191,13 @@ function buildProcessDefinitions(roles: Record<RoleKey, SeedRole>) {
   const fraisForm: FormSchema = {
     fields: [
       { id: "objet", type: "short_text", label: "Objet de la dépense", required: true },
-      { id: "montant", type: "amount", label: "Montant total", required: true, validation: { min: 0 } },
+      {
+        id: "montant",
+        type: "amount",
+        label: "Montant total",
+        required: true,
+        validation: { min: 0 },
+      },
       { id: "date_depense", type: "date", label: "Date de la dépense", required: true },
       {
         id: "categorie",
@@ -202,7 +218,9 @@ function buildProcessDefinitions(roles: Record<RoleKey, SeedRole>) {
   const fraisWorkflow: WorkflowDefinition = {
     nodes: [
       { id: "start", type: "start", label: "Soumission de la note de frais" },
-      approvalNode("validation_responsable", "Validation du responsable", { type: "requester_manager" }),
+      approvalNode("validation_responsable", "Validation du responsable", {
+        type: "requester_manager",
+      }),
       {
         id: "condition_montant",
         type: "condition",
@@ -452,11 +470,27 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
   }
 
   const roleDefs: Array<{ key: RoleKey; name: string; description: string }> = [
-    { key: "direction", name: "Direction", description: "Valide les dépenses stratégiques et les engagements importants." },
-    { key: "responsable", name: "Responsable technique", description: "Encadre l’équipe technique et les interventions." },
-    { key: "technicien", name: "Technicien", description: "Traite les incidents matériel, réseau et logiciel." },
+    {
+      key: "direction",
+      name: "Direction",
+      description: "Valide les dépenses stratégiques et les engagements importants.",
+    },
+    {
+      key: "responsable",
+      name: "Responsable technique",
+      description: "Encadre l’équipe technique et les interventions.",
+    },
+    {
+      key: "technicien",
+      name: "Technicien",
+      description: "Traite les incidents matériel, réseau et logiciel.",
+    },
     { key: "rh", name: "RH", description: "Suit les congés et les demandes du personnel." },
-    { key: "compta", name: "Comptabilité", description: "Contrôle les notes de frais et les justificatifs." },
+    {
+      key: "compta",
+      name: "Comptabilité",
+      description: "Contrôle les notes de frais et les justificatifs.",
+    },
   ];
   const roles = {} as Record<RoleKey, SeedRole>;
   for (const def of roleDefs) {
@@ -569,7 +603,8 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
 
   const conge = await createProcess({
     name: "Demande de congé",
-    description: "Les congés sont validés par le responsable direct puis par les ressources humaines.",
+    description:
+      "Les congés sont validés par le responsable direct puis par les ressources humaines.",
     prefix: "CON",
     versions: [
       {
@@ -644,10 +679,17 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
       const all = Object.values(users);
       const target = all.find((user) => user.membershipId === assignee.membershipId);
       if (target) {
-        return { assignmentType: "member", membershipId: target.membershipId, roleId: null, recipients: [target.membershipId] };
+        return {
+          assignmentType: "member",
+          membershipId: target.membershipId,
+          roleId: null,
+          recipients: [target.membershipId],
+        };
       }
     } else {
-      const requester = Object.values(users).find((user) => user.membershipId === requesterMembershipId);
+      const requester = Object.values(users).find(
+        (user) => user.membershipId === requesterMembershipId,
+      );
       if (requester?.managerId) {
         return {
           assignmentType: "requester_manager",
@@ -681,7 +723,9 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
       fileFieldIds: (input.attachments ?? []).map((item) => item.fieldId),
     });
     if (!validation.ok) {
-      throw new Error(`Données de démo invalides (${input.process.name}) : ${JSON.stringify(validation.errors)}`);
+      throw new Error(
+        `Données de démo invalides (${input.process.name}) : ${JSON.stringify(validation.errors)}`,
+      );
     }
     const data = validation.data;
     let title = input.process.name;
@@ -767,7 +811,10 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
             membershipId: recipient,
             type: "task_assigned",
             requestId,
-            title: target.assignmentType === "fallback_admin" ? "Validation à reprendre" : "Nouvelle validation à traiter",
+            title:
+              target.assignmentType === "fallback_admin"
+                ? "Validation à reprendre"
+                : "Nouvelle validation à traiter",
             body: `${requester.name} a soumis « ${title} » (${reference}) : ${activation.label}.`,
             createdAt: at,
             now,
@@ -784,7 +831,8 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
 
     for (const step of input.steps) {
       const task = tasks.find((item) => item.nodeId === step.nodeId && item.status === "pending");
-      if (!task) throw new Error(`Étape de démo introuvable : ${step.nodeId} (${input.process.name})`);
+      if (!task)
+        throw new Error(`Étape de démo introuvable : ${step.nodeId} (${input.process.name})`);
       const actor = users[step.by];
       const result = applyApprovalDecision(
         workflow,
@@ -906,7 +954,13 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
   const fraisV1P = fraisV1;
   const interventionV1P = interventionV1;
 
-  const achatAnswers = (intitule: string, montant: number, categorie: string, description: string, date?: string): FormAnswers => ({
+  const achatAnswers = (
+    intitule: string,
+    montant: number,
+    categorie: string,
+    description: string,
+    date?: string,
+  ): FormAnswers => ({
     intitule,
     description,
     montant,
@@ -917,66 +971,142 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
   push(
     achatV2P!,
     "hery",
-    achatAnswers("Ordinateur portable pour le studio", 850000, "Informatique", "Remplacement du poste de montage vidéo devenu trop lent pour les exports clients.", future(7)),
+    achatAnswers(
+      "Ordinateur portable pour le studio",
+      850000,
+      "Informatique",
+      "Remplacement du poste de montage vidéo devenu trop lent pour les exports clients.",
+      future(7),
+    ),
     ago(12, 2),
-    [stepsFor("validation_responsable", "approved", "rado", ago(11, 19)), stepsFor("validation_direction", "approved", "aina", ago(11, 5))],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(11, 19)),
+      stepsFor("validation_direction", "approved", "aina", ago(11, 5)),
+    ],
     [{ fieldId: "devis", fileName: "devis-ordinateur.pdf", mimeType: "application/pdf" }],
   );
   push(
     achatV2P!,
     "hery",
-    achatAnswers("Deux écrans 27 pouces", 420000, "Informatique", "Écrans supplémentaires pour le pôle création graphique.", future(5)),
+    achatAnswers(
+      "Deux écrans 27 pouces",
+      420000,
+      "Informatique",
+      "Écrans supplémentaires pour le pôle création graphique.",
+      future(5),
+    ),
     ago(9, 3),
     [stepsFor("validation_responsable", "approved", "rado", ago(8, 17))],
   );
   push(
     achatV2P!,
     "fanja",
-    achatAnswers("Ramettes de papier et fournitures", 180000, "Fournitures", "Réassort trimestriel pour l’accueil et la comptabilité.", future(3)),
+    achatAnswers(
+      "Ramettes de papier et fournitures",
+      180000,
+      "Fournitures",
+      "Réassort trimestriel pour l’accueil et la comptabilité.",
+      future(3),
+    ),
     ago(6, 1),
     [stepsFor("validation_responsable", "approved", "aina", ago(5, 15))],
   );
   push(
     achatV2P!,
     "hery",
-    achatAnswers("Imprimante multifonction couleur", 1250000, "Informatique", "Imprimante partagée pour les dossiers clients et les bons de livraison.", future(10)),
+    achatAnswers(
+      "Imprimante multifonction couleur",
+      1250000,
+      "Informatique",
+      "Imprimante partagée pour les dossiers clients et les bons de livraison.",
+      future(10),
+    ),
     ago(1, 12),
     [stepsFor("validation_responsable", "approved", "rado", ago(1, 5))],
   );
   push(
     achatV2P!,
     "hery",
-    achatAnswers("Chaises de salle de réunion", 600000, "Mobilier", "Remplacement de six chaises usées dans la salle de réunion principale.", future(14)),
+    achatAnswers(
+      "Chaises de salle de réunion",
+      600000,
+      "Mobilier",
+      "Remplacement de six chaises usées dans la salle de réunion principale.",
+      future(14),
+    ),
     ago(0, 4),
     [],
   );
   push(
     achatV2P!,
     "hery",
-    achatAnswers("Drone de prise de vue", 3200000, "Informatique", "Acquisition d’un drone pour les tournages extérieurs et les visites de site.", future(21)),
+    achatAnswers(
+      "Drone de prise de vue",
+      3200000,
+      "Informatique",
+      "Acquisition d’un drone pour les tournages extérieurs et les visites de site.",
+      future(21),
+    ),
     ago(20, 2),
-    [stepsFor("validation_responsable", "approved", "rado", ago(19, 19)), stepsFor("validation_direction", "refused", "aina", ago(19, 5), "Le budget matériel est déjà engagé ce trimestre. À rediscuter au prochain exercice.")],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(19, 19)),
+      stepsFor(
+        "validation_direction",
+        "refused",
+        "aina",
+        ago(19, 5),
+        "Le budget matériel est déjà engagé ce trimestre. À rediscuter au prochain exercice.",
+      ),
+    ],
   );
   push(
     achatV1P!,
     "fanja",
-    achatAnswers("Serveur de stockage sauvegardé", 1500000, "Informatique", "Serveur NAS et disques de sauvegarde pour les archives de l’entreprise.", future(2)),
+    achatAnswers(
+      "Serveur de stockage sauvegardé",
+      1500000,
+      "Informatique",
+      "Serveur NAS et disques de sauvegarde pour les archives de l’entreprise.",
+      future(2),
+    ),
     ago(28, 3),
-    [stepsFor("validation_responsable", "approved", "aina", ago(27, 20)), stepsFor("validation_direction", "approved", "aina", ago(27, 12))],
+    [
+      stepsFor("validation_responsable", "approved", "aina", ago(27, 20)),
+      stepsFor("validation_direction", "approved", "aina", ago(27, 12)),
+    ],
   );
   push(
     achatV2P!,
     "rado",
-    achatAnswers("Station de travail pour montage vidéo", 2400000, "Informatique", "Poste dédié aux projets vidéo et à la retouche photo.", future(9)),
+    achatAnswers(
+      "Station de travail pour montage vidéo",
+      2400000,
+      "Informatique",
+      "Poste dédié aux projets vidéo et à la retouche photo.",
+      future(9),
+    ),
     ago(14, 4),
-    [stepsFor("validation_responsable", "approved", "aina", ago(13, 20)), stepsFor("validation_direction", "approved", "aina", ago(13, 2))],
+    [
+      stepsFor("validation_responsable", "approved", "aina", ago(13, 20)),
+      stepsFor("validation_direction", "approved", "aina", ago(13, 2)),
+    ],
     [{ fieldId: "devis", fileName: "devis-station-montage.pdf", mimeType: "application/pdf" }],
   );
 
-  const congeAnswers = (type: string, startOffset: number, duration: number, precisions?: string): FormAnswers => {
+  const congeAnswers = (
+    type: string,
+    startOffset: number,
+    duration: number,
+    precisions?: string,
+  ): FormAnswers => {
     const debut = future(startOffset);
     const fin = future(startOffset + duration);
-    return { type_conge: type, date_debut: debut, date_fin: fin, ...(precisions ? { precisions } : {}) };
+    return {
+      type_conge: type,
+      date_debut: debut,
+      date_fin: fin,
+      ...(precisions ? { precisions } : {}),
+    };
   };
   push(
     congeV1P!,
@@ -985,26 +1115,29 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
     ago(2, 1),
     [stepsFor("validation_responsable", "approved", "rado", ago(1, 14))],
   );
-  push(
-    congeV1P!,
-    "fanja",
-    congeAnswers("Congé annuel", 12, 5),
-    ago(11, 2),
-    [stepsFor("validation_responsable", "approved", "aina", ago(10, 18)), stepsFor("validation_rh", "approved", "fanja", ago(10, 10))],
-  );
+  push(congeV1P!, "fanja", congeAnswers("Congé annuel", 12, 5), ago(11, 2), [
+    stepsFor("validation_responsable", "approved", "aina", ago(10, 18)),
+    stepsFor("validation_rh", "approved", "fanja", ago(10, 10)),
+  ]);
   push(
     congeV1P!,
     "hery",
     congeAnswers("Congé maladie", -3, 1, "Arrêt maladie transmis aux ressources humaines."),
     ago(17, 3),
-    [stepsFor("validation_responsable", "approved", "rado", ago(17, 1)), stepsFor("validation_rh", "approved", "fanja", ago(16, 12))],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(17, 1)),
+      stepsFor("validation_rh", "approved", "fanja", ago(16, 12)),
+    ],
   );
   push(
     congeV1P!,
     "rado",
     congeAnswers("Congé annuel", 18, 6, "Congé annuel en famille."),
     ago(25, 2),
-    [stepsFor("validation_responsable", "approved", "aina", ago(24, 19)), stepsFor("validation_rh", "approved", "fanja", ago(24, 4))],
+    [
+      stepsFor("validation_responsable", "approved", "aina", ago(24, 19)),
+      stepsFor("validation_rh", "approved", "fanja", ago(24, 4)),
+    ],
   );
   push(
     congeV1P!,
@@ -1013,41 +1146,65 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
     ago(0, 5),
     [],
   );
-  push(
-    congeV1P!,
-    "fanja",
-    congeAnswers("Congé annuel", 30, 3),
-    ago(5, 2),
-    [stepsFor("validation_responsable", "approved", "aina", ago(4, 20))],
-  );
+  push(congeV1P!, "fanja", congeAnswers("Congé annuel", 30, 3), ago(5, 2), [
+    stepsFor("validation_responsable", "approved", "aina", ago(4, 20)),
+  ]);
 
-  const fraisAnswers = (objet: string, montant: number, dateDepense: string, categorie: string): FormAnswers => ({
+  const fraisAnswers = (
+    objet: string,
+    montant: number,
+    dateDepense: string,
+    categorie: string,
+  ): FormAnswers => ({
     objet,
     montant,
     date_depense: dateDepense,
     categorie,
   });
-  const justificatif = [{ fieldId: "justificatif", fileName: "justificatif-exemple.pdf", mimeType: "application/pdf" }];
+  const justificatif = [
+    { fieldId: "justificatif", fileName: "justificatif-exemple.pdf", mimeType: "application/pdf" },
+  ];
   push(
     fraisV1P!,
     "hery",
-    fraisAnswers("Déplacement client Antananarivo", 180000, ago(8).toISOString().slice(0, 10), "Transport"),
+    fraisAnswers(
+      "Déplacement client Antananarivo",
+      180000,
+      ago(8).toISOString().slice(0, 10),
+      "Transport",
+    ),
     ago(7, 2),
-    [stepsFor("validation_responsable", "approved", "rado", ago(6, 19)), stepsFor("validation_comptabilite_simple", "approved", "fanja", ago(6, 4))],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(6, 19)),
+      stepsFor("validation_comptabilite_simple", "approved", "fanja", ago(6, 4)),
+    ],
     justificatif,
   );
   push(
     fraisV1P!,
     "rado",
-    fraisAnswers("Hébergement séminaire équipe", 640000, ago(4).toISOString().slice(0, 10), "Hébergement"),
+    fraisAnswers(
+      "Hébergement séminaire équipe",
+      640000,
+      ago(4).toISOString().slice(0, 10),
+      "Hébergement",
+    ),
     ago(3, 3),
-    [stepsFor("validation_responsable", "approved", "aina", ago(2, 17)), stepsFor("validation_comptabilite", "approved", "fanja", ago(2, 6))],
+    [
+      stepsFor("validation_responsable", "approved", "aina", ago(2, 17)),
+      stepsFor("validation_comptabilite", "approved", "fanja", ago(2, 6)),
+    ],
     justificatif,
   );
   push(
     fraisV1P!,
     "fanja",
-    fraisAnswers("Fournitures bureau accueil", 75000, ago(3).toISOString().slice(0, 10), "Fournitures"),
+    fraisAnswers(
+      "Fournitures bureau accueil",
+      75000,
+      ago(3).toISOString().slice(0, 10),
+      "Fournitures",
+    ),
     ago(2, 4),
     [stepsFor("validation_responsable", "approved", "aina", ago(2, 1))],
     justificatif,
@@ -1057,11 +1214,25 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
     "hery",
     fraisAnswers("Taxi aéroport", 320000, ago(11).toISOString().slice(0, 10), "Transport"),
     ago(10, 3),
-    [stepsFor("validation_responsable", "approved", "rado", ago(9, 17)), stepsFor("validation_comptabilite_simple", "refused", "fanja", ago(9, 9), "Le justificatif transmis ne correspond pas à la date du trajet. Merci de joindre le reçu du 15.")],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(9, 17)),
+      stepsFor(
+        "validation_comptabilite_simple",
+        "refused",
+        "fanja",
+        ago(9, 9),
+        "Le justificatif transmis ne correspond pas à la date du trajet. Merci de joindre le reçu du 15.",
+      ),
+    ],
     justificatif,
   );
 
-  const interventionAnswers = (nature: string, description: string, priorite: string, site?: string): FormAnswers => ({
+  const interventionAnswers = (
+    nature: string,
+    description: string,
+    priorite: string,
+    site?: string,
+  ): FormAnswers => ({
     nature,
     description,
     priorite,
@@ -1070,23 +1241,44 @@ async function seedDemoInTx(tx: Tx): Promise<void> {
   push(
     interventionV1P!,
     "hery",
-    interventionAnswers("Matériel", "L’imprimante du bureau comptabilité n’est plus détectée sur le réseau depuis la mise à jour.", "Normale", "Poste comptabilité"),
+    interventionAnswers(
+      "Matériel",
+      "Imprimante du bureau comptabilité non détectée sur le réseau depuis la mise à jour.",
+      "Normale",
+      "Poste comptabilité",
+    ),
     ago(1, 1),
     [stepsFor("validation_responsable", "approved", "rado", ago(0, 19))],
   );
   push(
     interventionV1P!,
     "fanja",
-    interventionAnswers("Logiciel", "Impossible d’ouvrir la boîte partagée RH après le changement de mot de passe.", "Haute", "Poste RH"),
+    interventionAnswers(
+      "Logiciel",
+      "Boîte partagée RH inaccessible après le changement de mot de passe.",
+      "Haute",
+      "Poste RH",
+    ),
     ago(6, 2),
-    [stepsFor("validation_responsable", "approved", "rado", ago(5, 20)), stepsFor("validation_technicien", "approved", "rado", ago(5, 12))],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(5, 20)),
+      stepsFor("validation_technicien", "approved", "rado", ago(5, 12)),
+    ],
   );
   push(
     interventionV1P!,
     "rado",
-    interventionAnswers("Réseau", "Le serveur de fichiers n’est plus accessible depuis le bâtiment principal.", "Urgente", "Baie réseau"),
+    interventionAnswers(
+      "Réseau",
+      "Serveur de fichiers inaccessible depuis le bâtiment principal.",
+      "Urgente",
+      "Baie réseau",
+    ),
     ago(9, 3),
-    [stepsFor("validation_responsable", "approved", "rado", ago(9, 1)), stepsFor("validation_technicien", "approved", "rado", ago(8, 18))],
+    [
+      stepsFor("validation_responsable", "approved", "rado", ago(9, 1)),
+      stepsFor("validation_technicien", "approved", "rado", ago(8, 18)),
+    ],
   );
 
   for (const seed of seeds) {
@@ -1136,7 +1328,9 @@ export async function resetDemoOrganization(deps: Deps): Promise<void> {
   });
 }
 
-export async function seedDemoOrganization(databaseUrl: string): Promise<{ organizationName: string; requests: number }> {
+export async function seedDemoOrganization(
+  databaseUrl: string,
+): Promise<{ organizationName: string; requests: number }> {
   const sql: Sql = createSql(databaseUrl, { max: 2 });
   try {
     const deps: Deps = { sql, config: loadConfig({ databaseUrl }) };

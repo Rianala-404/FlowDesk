@@ -112,10 +112,7 @@ function validateConditionRules(
   }
 }
 
-export function validateWorkflow(
-  workflow: WorkflowDefinition,
-  form: FormSchema,
-): WorkflowIssue[] {
+export function validateWorkflow(workflow: WorkflowDefinition, form: FormSchema): WorkflowIssue[] {
   const issues: WorkflowIssue[] = [];
   const error = (code: string, message: string, extra: Partial<WorkflowIssue> = {}) => {
     issues.push({ level: "error", code, message, ...extra });
@@ -139,7 +136,8 @@ export function validateWorkflow(
     issues.push({
       level: "warning",
       code: "form_empty",
-      message: "Le formulaire ne contient aucun champ : la demande n’aura aucune information à saisir.",
+      message:
+        "Le formulaire ne contient aucun champ : la demande n’aura aucune information à saisir.",
     });
   }
 
@@ -193,9 +191,13 @@ export function validateWorkflow(
           );
         }
         if (outs.length !== yes.length + no.length) {
-          error("condition_edge_label", "Chaque sortie d’une condition doit être « Oui » ou « Non ».", {
-            nodeId: node.id,
-          });
+          error(
+            "condition_edge_label",
+            "Chaque sortie d’une condition doit être « Oui » ou « Non ».",
+            {
+              nodeId: node.id,
+            },
+          );
         }
         break;
       }
@@ -234,10 +236,14 @@ export function validateWorkflow(
     if (node.type !== "condition") {
       for (const edge of outs) {
         if (edge.branch) {
-          error("edge_branch_unexpected", "Ce type d’étape n’accepte pas de branche « Oui » ou « Non ».", {
-            edgeId: edge.id,
-            nodeId: node.id,
-          });
+          error(
+            "edge_branch_unexpected",
+            "Ce type d’étape n’accepte pas de branche « Oui » ou « Non ».",
+            {
+              edgeId: edge.id,
+              nodeId: node.id,
+            },
+          );
         }
       }
     }
@@ -374,9 +380,13 @@ export function validateWorkflow(
 
     if (!valid) continue;
     if (new Set(branchJoins).size !== 1) {
-      error("parallel_join_mismatch", "Toutes les branches parallèles doivent se rejoindre au même regroupement.", {
-        nodeId: fork.id,
-      });
+      error(
+        "parallel_join_mismatch",
+        "Toutes les branches parallèles doivent se rejoindre au même regroupement.",
+        {
+          nodeId: fork.id,
+        },
+      );
       continue;
     }
     const joinId = branchJoins[0]!;
@@ -399,9 +409,13 @@ export function validateWorkflow(
       if (nodeOwner.has(id)) overlap = true;
     }
     if (overlap) {
-      error("parallel_nested", "Les blocs parallèles ne peuvent pas être imbriqués ni partager une étape.", {
-        nodeId: fork.id,
-      });
+      error(
+        "parallel_nested",
+        "Les blocs parallèles ne peuvent pas être imbriqués ni partager une étape.",
+        {
+          nodeId: fork.id,
+        },
+      );
       continue;
     }
     for (const id of chainNodes) nodeOwner.set(id, fork.id);

@@ -32,10 +32,7 @@ export function createApp(deps: Deps): Hono<AppEnv> {
     if (origin && isAllowedOrigin(origin, deps.config.appUrl)) {
       c.header("Access-Control-Allow-Origin", origin);
       c.header("Vary", "Origin");
-      c.header(
-        "Access-Control-Allow-Headers",
-        "Authorization, Content-Type, X-Sandbox-Persona",
-      );
+      c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Sandbox-Persona");
       c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
       c.header("Access-Control-Max-Age", "600");
     }
@@ -63,10 +60,7 @@ export function createApp(deps: Deps): Hono<AppEnv> {
   app.route("/api", createMetaRoutes(deps));
 
   app.notFound((c) => {
-    return c.json(
-      { error: { code: "NOT_FOUND", message: "Ressource introuvable." } },
-      404,
-    );
+    return c.json({ error: { code: "NOT_FOUND", message: "Ressource introuvable." } }, 404);
   });
 
   app.onError((error, c) => {

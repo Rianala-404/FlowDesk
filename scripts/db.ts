@@ -25,7 +25,9 @@ async function main(): Promise<void> {
     case "seed": {
       const { seedDemoOrganization } = await import("../server/seed");
       const result = await seedDemoOrganization(databaseUrl);
-      console.log(`Démo prête : espace « ${result.organizationName} », ${result.requests} demandes.`);
+      console.log(
+        `Démo prête : espace « ${result.organizationName} », ${result.requests} demandes.`,
+      );
       break;
     }
     default: {

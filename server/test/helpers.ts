@@ -109,7 +109,12 @@ export async function signupVerified(
 ): Promise<SignedUp> {
   const password = input.password ?? "MotDePasse123";
   const signup = await api(ctx.app, "POST", "/api/auth/signup", {
-    body: { name: input.name, email: input.email, password, organizationName: input.organizationName },
+    body: {
+      name: input.name,
+      email: input.email,
+      password,
+      organizationName: input.organizationName,
+    },
   });
   if (signup.status !== 201) {
     throw new Error(`Inscription échouée : ${signup.status} ${JSON.stringify(signup.data)}`);
@@ -138,12 +143,18 @@ export async function openSandbox(ctx: TestContext): Promise<SandboxSession> {
   const me = await api<MeResponse>(ctx.app, "GET", "/api/auth/me", { token: session.data.token });
   if (me.status !== 200) throw new Error(`Me sandbox échoué : ${JSON.stringify(me.data)}`);
   const personas = Object.fromEntries(
-    me.data.personas.map((persona) => [persona.name.split(" ")[0]!.toLowerCase(), persona.membershipId]),
+    me.data.personas.map((persona) => [
+      persona.name.split(" ")[0]!.toLowerCase(),
+      persona.membershipId,
+    ]),
   ) as SandboxSession["personas"];
   return { token: session.data.token, me: me.data, personas };
 }
 
-export function personaHeaders(sandbox: SandboxSession, persona: keyof SandboxSession["personas"]): {
+export function personaHeaders(
+  sandbox: SandboxSession,
+  persona: keyof SandboxSession["personas"],
+): {
   token: string;
   headers: Record<string, string>;
 } {

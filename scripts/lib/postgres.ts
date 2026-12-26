@@ -14,7 +14,9 @@ export interface StartOptions {
   persistent?: boolean;
 }
 
-export async function startEmbeddedPostgres(options: StartOptions): Promise<EmbeddedPostgresHandle> {
+export async function startEmbeddedPostgres(
+  options: StartOptions,
+): Promise<EmbeddedPostgresHandle> {
   const { dataDir, port, database } = options;
   const persistent = options.persistent ?? true;
   if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true });

@@ -47,7 +47,13 @@ interface InvitationRow {
   created_at: string | Date;
 }
 
-export async function getTeamData(sql: Db, orgId: string, currentMembershipId: string, canManage: boolean, isDemo: boolean): Promise<TeamResponse> {
+export async function getTeamData(
+  sql: Db,
+  orgId: string,
+  currentMembershipId: string,
+  canManage: boolean,
+  isDemo: boolean,
+): Promise<TeamResponse> {
   const memberRows = await sql<MemberRow[]>`
     select m.id, m.user_id, u.name, u.email, m.is_admin, m.is_persona, m.manager_id,
            mgr_user.name as manager_name, m.status, m.created_at,
@@ -123,21 +129,28 @@ async function validateRoleIds(sql: Db, orgId: string, roleIds: string[]): Promi
   const valid = new Set(rows.map((row) => row.id));
   const invalid = unique.filter((id) => !valid.has(id));
   if (invalid.length > 0) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Un des rôles sélectionnés n’existe pas ou a été archivé.", {
-      fields: { roleIds: "Rôle invalide." },
-    });
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      "Un des rôles sélectionnés n’existe pas ou a été archivé.",
+      {
+        fields: { roleIds: "Rôle invalide." },
+      },
+    );
   }
 }
 
 const reassignOrphanTasks = async (tx: Tx, orgId: string): Promise<void> => {
-  const orphans = await tx<{
-    id: string;
-    request_id: string;
-    node_id: string;
-    node_label: string;
-    reference: string | null;
-    title: string;
-  }[]>`
+  const orphans = await tx<
+    {
+      id: string;
+      request_id: string;
+      node_id: string;
+      node_label: string;
+      reference: string | null;
+      title: string;
+    }[]
+  >`
     select t.id, t.request_id, t.node_id, t.node_label, req.reference, req.title
     from public.request_tasks t
     join public.requests req on req.id = t.request_id
@@ -190,7 +203,13 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
     const auth = getAuth(c);
     const canManage = auth.membership.isAdmin;
     return c.json(
-      await getTeamData(sql, auth.org.id, auth.membership.id, canManage && auth.kind === "user", auth.org.isDemo),
+      await getTeamData(
+        sql,
+        auth.org.id,
+        auth.membership.id,
+        canManage && auth.kind === "user",
+        auth.org.isDemo,
+      ),
     );
   });
 
@@ -254,7 +273,8 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
         and lower(name) = lower(${body.name}) and id <> ${roleId}
     `;
     if (duplicate.length > 0) throw conflict("ROLE_NAME_TAKEN", "Un rôle porte déjà ce nom.");
-    const nextDescription = body.description !== undefined ? body.description : rows[0]!.description;
+    const nextDescription =
+      body.description !== undefined ? body.description : rows[0]!.description;
     await sql`
       update public.roles set name = ${body.name}, description = ${nextDescription}, updated_at = now()
       where id = ${roleId}
@@ -323,7 +343,8 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
         isAdmin: z.boolean().default(false),
       }),
     );
-    const existingUser = await sql`select id from public.users where lower(email) = ${body.email} limit 1`;
+    const existingUser =
+      await sql`select id from public.users where lower(email) = ${body.email} limit 1`;
     if (existingUser.length > 0) {
       throw conflict(
         "EMAIL_TAKEN",
@@ -336,7 +357,10 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
       where organization_id = ${auth.org.id} and accepted_at is null and revoked_at is null and expires_at > now()
     `;
     if ((pendingCount[0]?.count ?? 0) >= 50) {
-      throw conflict("INVITATION_LIMIT", "Trop d’invitations en attente. Annulez-en avant d’en créer de nouvelles.");
+      throw conflict(
+        "INVITATION_LIMIT",
+        "Trop d’invitations en attente. Annulez-en avant d’en créer de nouvelles.",
+      );
     }
     const rawToken = randomToken(32);
     const tokenHash = await sha256Hex(rawToken);
@@ -411,20 +435,25 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
         status: z.enum(["active", "disabled"]).optional(),
       }),
     );
-    const targetRows = await sql<{
-      id: string;
-      user_id: string;
-      is_admin: boolean;
-      status: "active" | "disabled";
-      manager_id: string | null;
-      organization_id: string;
-    }[]>`
+    const targetRows = await sql<
+      {
+        id: string;
+        user_id: string;
+        is_admin: boolean;
+        status: "active" | "disabled";
+        manager_id: string | null;
+        organization_id: string;
+      }[]
+    >`
       select id, user_id, is_admin, status, manager_id, organization_id
       from public.memberships where id = ${targetId} and organization_id = ${auth.org.id}
     `;
     const target = targetRows[0];
     if (!target) throw notFound("Collaborateur introuvable.");
-    if (target.id === auth.membership.id && (body.status === "disabled" || body.isAdmin === false)) {
+    if (
+      target.id === auth.membership.id &&
+      (body.status === "disabled" || body.isAdmin === false)
+    ) {
       throw new ApiError(
         422,
         "SELF_ACTION_FORBIDDEN",
@@ -433,7 +462,11 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
     }
     const nextIsAdmin = body.isAdmin ?? target.is_admin;
     const nextStatus = body.status ?? target.status;
-    if (target.is_admin && target.status === "active" && (!nextIsAdmin || nextStatus !== "active")) {
+    if (
+      target.is_admin &&
+      target.status === "active" &&
+      (!nextIsAdmin || nextStatus !== "active")
+    ) {
       const admins = await sql<{ count: number }[]>`
         select count(*)::int as count from public.memberships
         where organization_id = ${auth.org.id} and is_admin = true and status = 'active' and id <> ${target.id}
@@ -447,17 +480,27 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
     }
     if (body.managerId !== undefined && body.managerId !== null) {
       if (body.managerId === target.id) {
-        throw new ApiError(422, "VALIDATION_ERROR", "Un collaborateur ne peut pas être son propre responsable.", {
-          fields: { managerId: "Choisissez un autre collaborateur." },
-        });
+        throw new ApiError(
+          422,
+          "VALIDATION_ERROR",
+          "Un collaborateur ne peut pas être son propre responsable.",
+          {
+            fields: { managerId: "Choisissez un autre collaborateur." },
+          },
+        );
       }
       const managerRows = await sql<{ id: string; status: string }[]>`
         select id, status from public.memberships where id = ${body.managerId} and organization_id = ${auth.org.id}
       `;
       if (!managerRows[0] || managerRows[0].status !== "active") {
-        throw new ApiError(422, "VALIDATION_ERROR", "Le responsable choisi n’est pas un collaborateur actif.", {
-          fields: { managerId: "Collaborateur invalide." },
-        });
+        throw new ApiError(
+          422,
+          "VALIDATION_ERROR",
+          "Le responsable choisi n’est pas un collaborateur actif.",
+          {
+            fields: { managerId: "Collaborateur invalide." },
+          },
+        );
       }
       const chain = await sql<{ id: string }[]>`
         with recursive ancestors as (
@@ -468,9 +511,14 @@ export function createTeamRoutes(deps: Deps): Hono<AppEnv> {
         select id from ancestors
       `;
       if (chain.some((row) => row.id === target.id)) {
-        throw new ApiError(422, "VALIDATION_ERROR", "Ce choix créerait une boucle de responsabilité.", {
-          fields: { managerId: "Choisissez un autre collaborateur." },
-        });
+        throw new ApiError(
+          422,
+          "VALIDATION_ERROR",
+          "Ce choix créerait une boucle de responsabilité.",
+          {
+            fields: { managerId: "Choisissez un autre collaborateur." },
+          },
+        );
       }
     }
 

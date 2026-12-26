@@ -3,12 +3,7 @@ import { z } from "zod";
 import { LIMITS, formSchemaSchema, type FormSchema } from "../../shared/schemas";
 import { validateAnswers } from "../../shared/form/validate";
 import type { AttachmentDTO, NewRequestFormDTO, RequestDetailDTO } from "../../shared/api";
-import {
-  createAuthMiddleware,
-  getAuth,
-  type AppEnv,
-  type AuthContext,
-} from "../auth";
+import { createAuthMiddleware, getAuth, type AppEnv, type AuthContext } from "../auth";
 import type { Db } from "../db";
 import type { Deps } from "../deps";
 import { ApiError, conflict, forbidden, notFound } from "../errors";
@@ -47,7 +42,10 @@ function matchesMagic(mime: string, bytes: Uint8Array): boolean {
     case "image/jpeg":
       return startsWith(bytes, [0xff, 0xd8, 0xff]);
     case "image/webp":
-      return startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8);
+      return (
+        startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) &&
+        startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)
+      );
     case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
     case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
       return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]);
@@ -80,11 +78,7 @@ interface DraftRow {
   process_name: string;
 }
 
-async function loadOwnedDraft(
-  sql: Db,
-  auth: AuthContext,
-  requestId: string,
-): Promise<DraftRow> {
+async function loadOwnedDraft(sql: Db, auth: AuthContext, requestId: string): Promise<DraftRow> {
   const rows = await sql<DraftRow[]>`
     select r.id, r.requester_membership_id, r.status, v.form_schema, p.name as process_name
     from public.requests r
@@ -111,12 +105,14 @@ async function findVisibleAttachment(
 ): Promise<{ file_name: string; mime_type: string; size_bytes: number; content: Uint8Array }> {
   // La lecture passe par le contrôle d’accès complet de la demande.
   await getRequestDetail(sql, auth, requestId);
-  const rows = await sql<{
-    file_name: string;
-    mime_type: string;
-    size_bytes: number;
-    content: Uint8Array;
-  }[]>`
+  const rows = await sql<
+    {
+      file_name: string;
+      mime_type: string;
+      size_bytes: number;
+      content: Uint8Array;
+    }[]
+  >`
     select file_name, mime_type, size_bytes, content
     from public.attachments
     where id = ${attachmentId} and request_id = ${requestId} and organization_id = ${auth.org.id}
@@ -146,15 +142,17 @@ export function createRequestRoutes(deps: Deps): Hono<AppEnv> {
   routes.get("/new/:processId", requireAuth, async (c) => {
     const auth = getAuth(c);
     const processId = assertUuid(c.req.param("processId"));
-    const rows = await sql<{
-      process_id: string;
-      name: string;
-      description: string;
-      prefix: string;
-      version_id: string;
-      version_number: number;
-      form_schema: FormSchema;
-    }[]>`
+    const rows = await sql<
+      {
+        process_id: string;
+        name: string;
+        description: string;
+        prefix: string;
+        version_id: string;
+        version_number: number;
+        form_schema: FormSchema;
+      }[]
+    >`
       select p.id as process_id, p.name, p.description, p.prefix,
              v.id as version_id, v.version_number, v.form_schema
       from public.processes p
@@ -164,7 +162,12 @@ export function createRequestRoutes(deps: Deps): Hono<AppEnv> {
     const row = rows[0];
     if (!row) throw notFound("Ce processus n’est pas publié ou n’existe pas.");
     const payload: NewRequestFormDTO = {
-      process: { id: row.process_id, name: row.name, description: row.description, prefix: row.prefix },
+      process: {
+        id: row.process_id,
+        name: row.name,
+        description: row.description,
+        prefix: row.prefix,
+      },
       versionId: row.version_id,
       versionNumber: row.version_number,
       formSchema: formSchemaSchema.parse(row.form_schema),
@@ -276,11 +279,18 @@ export function createRequestRoutes(deps: Deps): Hono<AppEnv> {
       select count(*)::int as count from public.attachments where request_id = ${requestId}
     `;
     if ((countRows[0]?.count ?? 0) >= LIMITS.attachmentsPerRequest) {
-      throw conflict("ATTACHMENT_LIMIT", `Cette demande contient déjà ${LIMITS.attachmentsPerRequest} pièces jointes.`);
+      throw conflict(
+        "ATTACHMENT_LIMIT",
+        `Cette demande contient déjà ${LIMITS.attachmentsPerRequest} pièces jointes.`,
+      );
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!matchesMagic(mime, bytes)) {
-      throw new ApiError(415, "UNSUPPORTED_FILE_TYPE", "Le contenu du fichier ne correspond pas à son format.");
+      throw new ApiError(
+        415,
+        "UNSUPPORTED_FILE_TYPE",
+        "Le contenu du fichier ne correspond pas à son format.",
+      );
     }
     const quotaRows = await sql<{ total: number }[]>`
       select coalesce(sum(size_bytes), 0)::bigint as total
@@ -288,7 +298,11 @@ export function createRequestRoutes(deps: Deps): Hono<AppEnv> {
     `;
     const used = Number(quotaRows[0]?.total ?? 0);
     if (used + bytes.length > LIMITS.orgStorageBytes) {
-      throw new ApiError(413, "STORAGE_QUOTA", "L’espace de stockage de l’espace de travail est saturé (50 Mo).");
+      throw new ApiError(
+        413,
+        "STORAGE_QUOTA",
+        "L’espace de stockage de l’espace de travail est saturé (50 Mo).",
+      );
     }
     const fileName = sanitizeFileName(file.name);
     const [created] = await sql<{ id: string; created_at: string | Date }[]>`
@@ -345,6 +359,17 @@ export function createRequestRoutes(deps: Deps): Hono<AppEnv> {
     const requestId = assertUuid(c.req.param("id"));
     await submitRequest(deps, auth, requestId);
     return c.json({ ok: true });
+  });
+
+  routes.delete("/:id", requireAuth, async (c) => {
+    const auth = getAuth(c);
+    const requestId = assertUuid(c.req.param("id"));
+    await loadOwnedDraft(sql, auth, requestId);
+    await sql`
+      delete from public.requests
+      where id = ${requestId} and requester_membership_id = ${auth.membership.id} and status = 'draft'
+    `;
+    return c.body(null, 204);
   });
 
   routes.post("/:id/decision", requireAuth, async (c) => {

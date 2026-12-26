@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FormSchema, WorkflowDefinition, WorkflowNode } from "../schemas";
-import {
-  EngineError,
-  applyApprovalDecision,
-  createRequestState,
-  simulateWorkflow,
-} from "./engine";
+import { EngineError, applyApprovalDecision, createRequestState, simulateWorkflow } from "./engine";
 
 const form: FormSchema = {
   fields: [
@@ -27,8 +22,18 @@ const form: FormSchema = {
 function linearWorkflow(): WorkflowDefinition {
   const nodes: WorkflowNode[] = [
     { id: "start", type: "start" },
-    { id: "manager", type: "approval", label: "Validation du responsable", assignee: { type: "requester_manager" } },
-    { id: "direction", type: "approval", label: "Validation de la direction", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" } },
+    {
+      id: "manager",
+      type: "approval",
+      label: "Validation du responsable",
+      assignee: { type: "requester_manager" },
+    },
+    {
+      id: "direction",
+      type: "approval",
+      label: "Validation de la direction",
+      assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" },
+    },
     { id: "end", type: "end", outcome: "approved" },
   ];
   return {
@@ -44,14 +49,24 @@ function linearWorkflow(): WorkflowDefinition {
 function conditionalWorkflow(): WorkflowDefinition {
   const nodes: WorkflowNode[] = [
     { id: "start", type: "start" },
-    { id: "manager", type: "approval", label: "Validation du responsable", assignee: { type: "requester_manager" } },
+    {
+      id: "manager",
+      type: "approval",
+      label: "Validation du responsable",
+      assignee: { type: "requester_manager" },
+    },
     {
       id: "threshold",
       type: "condition",
       label: "Montant supérieur à 500 000 Ar ?",
       rules: [{ id: "r1", fieldId: "amount", operator: "gt", value: 500000 }],
     },
-    { id: "direction", type: "approval", label: "Validation de la direction", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" } },
+    {
+      id: "direction",
+      type: "approval",
+      label: "Validation de la direction",
+      assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" },
+    },
     { id: "approved", type: "end", outcome: "approved", label: "Demande approuvée" },
   ];
   return {
@@ -69,7 +84,12 @@ function conditionalWorkflow(): WorkflowDefinition {
 function parallelWorkflow(): WorkflowDefinition {
   const nodes: WorkflowNode[] = [
     { id: "start", type: "start" },
-    { id: "manager", type: "approval", label: "Validation du responsable", assignee: { type: "requester_manager" } },
+    {
+      id: "manager",
+      type: "approval",
+      label: "Validation du responsable",
+      assignee: { type: "requester_manager" },
+    },
     {
       id: "threshold",
       type: "condition",
@@ -77,8 +97,18 @@ function parallelWorkflow(): WorkflowDefinition {
       rules: [{ id: "r1", fieldId: "amount", operator: "gt", value: 500000 }],
     },
     { id: "fork", type: "fork", label: "Validations parallèles" },
-    { id: "accounting", type: "approval", label: "Validation comptabilité", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000002" } },
-    { id: "direction", type: "approval", label: "Validation direction", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" } },
+    {
+      id: "accounting",
+      type: "approval",
+      label: "Validation comptabilité",
+      assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000002" },
+    },
+    {
+      id: "direction",
+      type: "approval",
+      label: "Validation direction",
+      assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" },
+    },
     { id: "join", type: "join", label: "Attente des validations" },
     { id: "approved", type: "end", outcome: "approved" },
   ];
@@ -158,7 +188,14 @@ describe("moteur de circuit", () => {
     const wf = linearWorkflow();
     const start = createRequestState(wf, form, { title: "x", amount: 1 }, ids);
     expect(() =>
-      applyApprovalDecision(wf, form, start.state, {}, { nodeId: "direction", decision: "approved" }, ids),
+      applyApprovalDecision(
+        wf,
+        form,
+        start.state,
+        {},
+        { nodeId: "direction", decision: "approved" },
+        ids,
+      ),
     ).toThrow(EngineError);
   });
 
@@ -286,7 +323,9 @@ describe("moteur de circuit", () => {
       "Validation comptabilité",
       "Validation direction",
     ]);
-    const events = result.steps.filter((step) => step.kind === "event").map((step) => step.event!.type);
+    const events = result.steps
+      .filter((step) => step.kind === "event")
+      .map((step) => step.event!.type);
     expect(events).toContain("condition_taken");
     expect(events).toContain("parallel_started");
     expect(events).toContain("parallel_joined");

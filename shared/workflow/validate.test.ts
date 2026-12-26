@@ -5,7 +5,13 @@ import { hasWorkflowErrors, validateWorkflow } from "./validate";
 const form: FormSchema = {
   fields: [
     { id: "amount", type: "amount", label: "Montant", required: true },
-    { id: "category", type: "select", label: "Catégorie", required: true, options: ["Informatique", "Fournitures"] },
+    {
+      id: "category",
+      type: "select",
+      label: "Catégorie",
+      required: true,
+      options: ["Informatique", "Fournitures"],
+    },
     { id: "urgent", type: "checkbox", label: "Urgent", required: false },
     { id: "receipt", type: "file", label: "Justificatif", required: false },
   ],
@@ -15,14 +21,24 @@ function baseWorkflow(): WorkflowDefinition {
   return {
     nodes: [
       { id: "start", type: "start" },
-      { id: "manager", type: "approval", label: "Validation responsable", assignee: { type: "requester_manager" } },
+      {
+        id: "manager",
+        type: "approval",
+        label: "Validation responsable",
+        assignee: { type: "requester_manager" },
+      },
       {
         id: "cond",
         type: "condition",
         label: "Montant > 500 000 Ar ?",
         rules: [{ id: "r1", fieldId: "amount", operator: "gt", value: 500000 }],
       },
-      { id: "direction", type: "approval", label: "Validation direction", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" } },
+      {
+        id: "direction",
+        type: "approval",
+        label: "Validation direction",
+        assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" },
+      },
       { id: "approved", type: "end", outcome: "approved" },
     ],
     edges: [
@@ -39,7 +55,12 @@ function parallelWorkflow(): WorkflowDefinition {
   return {
     nodes: [
       { id: "start", type: "start" },
-      { id: "manager", type: "approval", label: "Validation responsable", assignee: { type: "requester_manager" } },
+      {
+        id: "manager",
+        type: "approval",
+        label: "Validation responsable",
+        assignee: { type: "requester_manager" },
+      },
       {
         id: "cond",
         type: "condition",
@@ -47,8 +68,18 @@ function parallelWorkflow(): WorkflowDefinition {
         rules: [{ id: "r1", fieldId: "amount", operator: "gt", value: 500000 }],
       },
       { id: "fork", type: "fork", label: "Validations parallèles" },
-      { id: "accounting", type: "approval", label: "Comptabilité", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000002" } },
-      { id: "direction", type: "approval", label: "Direction", assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" } },
+      {
+        id: "accounting",
+        type: "approval",
+        label: "Comptabilité",
+        assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000002" },
+      },
+      {
+        id: "direction",
+        type: "approval",
+        label: "Direction",
+        assignee: { type: "role", roleId: "00000000-0000-4000-8000-000000000001" },
+      },
       { id: "join", type: "join", label: "Regroupement" },
       { id: "approved", type: "end", outcome: "approved" },
     ],
@@ -116,7 +147,12 @@ describe("validation d’un circuit", () => {
 
   it("détecte les boucles", () => {
     const wf = baseWorkflow();
-    wf.nodes.push({ id: "extra", type: "approval", label: "Extra", assignee: { type: "requester_manager" } });
+    wf.nodes.push({
+      id: "extra",
+      type: "approval",
+      label: "Extra",
+      assignee: { type: "requester_manager" },
+    });
     wf.edges = wf.edges.filter((edge) => edge.id !== "e5");
     wf.edges.push(
       { id: "e5", from: "direction", to: "extra" },
@@ -134,7 +170,12 @@ describe("validation d’un circuit", () => {
     expect(codes(wf)).not.toContain("unreachable");
 
     const orphan = baseWorkflow();
-    orphan.nodes.push({ id: "orphan", type: "approval", label: "Orpheline", assignee: { type: "requester_manager" } });
+    orphan.nodes.push({
+      id: "orphan",
+      type: "approval",
+      label: "Orpheline",
+      assignee: { type: "requester_manager" },
+    });
     orphan.edges.push({ id: "e6", from: "orphan", to: "approved" });
     expect(codes(orphan)).toContain("unreachable");
   });
@@ -180,7 +221,12 @@ describe("validation d’un circuit", () => {
     const wf = baseWorkflow();
     wf.nodes.push(
       { id: "join", type: "join", label: "Regroupement orphelin" },
-      { id: "second", type: "approval", label: "Seconde validation", assignee: { type: "requester_manager" } },
+      {
+        id: "second",
+        type: "approval",
+        label: "Seconde validation",
+        assignee: { type: "requester_manager" },
+      },
     );
     wf.edges = wf.edges.filter((edge) => edge.id !== "e5");
     wf.edges.push(
@@ -201,7 +247,12 @@ describe("validation d’un circuit", () => {
     const simple: WorkflowDefinition = {
       nodes: [
         { id: "start", type: "start" },
-        { id: "approval", type: "approval", label: "Validation", assignee: { type: "requester_manager" } },
+        {
+          id: "approval",
+          type: "approval",
+          label: "Validation",
+          assignee: { type: "requester_manager" },
+        },
         { id: "end", type: "end", outcome: "approved" },
       ],
       edges: [
@@ -210,8 +261,6 @@ describe("validation d’un circuit", () => {
       ],
     };
     const issues = validateWorkflow(simple, minimalForm);
-    expect(issues).toEqual([
-      expect.objectContaining({ level: "warning", code: "form_empty" }),
-    ]);
+    expect(issues).toEqual([expect.objectContaining({ level: "warning", code: "form_empty" })]);
   });
 });

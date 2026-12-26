@@ -89,7 +89,12 @@ describe("authentification", () => {
 
     const invite = await api(ctx.app, "POST", "/api/team/invitations", {
       token: admin.token,
-      body: { email: "invite@example.test", name: "Invité Test", roleIds: [role.data.id], isAdmin: false },
+      body: {
+        email: "invite@example.test",
+        name: "Invité Test",
+        roleIds: [role.data.id],
+        isAdmin: false,
+      },
     });
     expect(invite.status).toBe(201);
     expect(invite.data.roleIds).toEqual([role.data.id]);
@@ -124,7 +129,9 @@ describe("authentification", () => {
     expect(team.status).toBe(200);
     expect(team.data.members).toHaveLength(2);
     expect(team.data.invitations).toHaveLength(0);
-    expect(team.data.roles.find((item: { id: string }) => item.id === role.data.id).memberCount).toBe(1);
+    expect(
+      team.data.roles.find((item: { id: string }) => item.id === role.data.id).memberCount,
+    ).toBe(1);
 
     const duplicateUser = await api(ctx.app, "POST", "/api/team/invitations", {
       token: admin.token,

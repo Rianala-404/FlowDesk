@@ -60,9 +60,14 @@ describe("isolation des espaces et parcours réel", () => {
     });
     expect(createdB.status).toBe(201);
 
-    const publishedA = await api(ctx.app, "POST", `/api/processes/${createdA.data.id}/draft/publish`, {
-      token: alice.token,
-    });
+    const publishedA = await api(
+      ctx.app,
+      "POST",
+      `/api/processes/${createdA.data.id}/draft/publish`,
+      {
+        token: alice.token,
+      },
+    );
     expect(publishedA.status).toBe(200);
     expect(publishedA.data.status).toBe("published");
     expect(publishedA.data.versionNumber).toBe(1);
@@ -81,7 +86,9 @@ describe("isolation des espaces et parcours réel", () => {
 
     const bobList = await api(ctx.app, "GET", "/api/processes", { token: bob.token });
     expect(bobList.status).toBe(200);
-    expect(bobList.data.processes.map((item: { id: string }) => item.id)).toEqual([createdB.data.id]);
+    expect(bobList.data.processes.map((item: { id: string }) => item.id)).toEqual([
+      createdB.data.id,
+    ]);
 
     const draft = await api(ctx.app, "POST", "/api/requests", {
       token: alice.token,
@@ -245,9 +252,14 @@ describe("isolation des espaces et parcours réel", () => {
     });
     expect(roleInUse.status).toBe(409);
     expect(roleInUse.data.error.code).toBe("ROLE_IN_USE");
-    const archiveProcess = await api(ctx.app, "POST", `/api/processes/${processWithRole.data.id}/archive`, {
-      token: alice.token,
-    });
+    const archiveProcess = await api(
+      ctx.app,
+      "POST",
+      `/api/processes/${processWithRole.data.id}/archive`,
+      {
+        token: alice.token,
+      },
+    );
     expect(archiveProcess.status).toBe(200);
     const roleArchived = await api(ctx.app, "POST", `/api/team/roles/${role.data.id}/archive`, {
       token: alice.token,

@@ -1,0 +1,13 @@
+name = "flowdesk-api"
+main = "server/worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[triggers]
+crons = ["*/15 * * * *", "0 3 * * *"]
+
+[vars]
+APP_URL = "https://flowdesk.pages.dev"
+EMAIL_DELIVERY = "brevo"
+EMAIL_FROM_NAME = "FlowDesk"

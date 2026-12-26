@@ -54,13 +54,21 @@ export function meFromAuth(auth: AuthContext): MeResponse {
 
 export function requireAdmin(auth: AuthContext): void {
   if (!auth.membership.isAdmin) {
-    throw new ApiError(403, "FORBIDDEN", "Cette action est réservée aux administrateurs de l’espace.");
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Cette action est réservée aux administrateurs de l’espace.",
+    );
   }
 }
 
 export function requireUserAccount(auth: AuthContext): void {
   if (auth.kind !== "user") {
-    throw new ApiError(403, "SANDBOX_FORBIDDEN", "Cette action n’est pas disponible dans la démonstration.");
+    throw new ApiError(
+      403,
+      "SANDBOX_FORBIDDEN",
+      "Cette action n’est pas disponible dans la démonstration.",
+    );
   }
 }
 
@@ -105,16 +113,22 @@ async function resolveSandbox(
   `;
   const org = orgs[0];
   if (!org) {
-    throw new ApiError(401, "SANDBOX_UNAVAILABLE", "La démonstration est en cours de préparation. Réessayez dans un instant.");
+    throw new ApiError(
+      401,
+      "SANDBOX_UNAVAILABLE",
+      "La démonstration est en cours de préparation. Réessayez dans un instant.",
+    );
   }
-  const personaRows = await sql<{
-    membership_id: string;
-    user_id: string;
-    name: string;
-    email: string;
-    is_admin: boolean;
-    manager_id: string | null;
-  }[]>`
+  const personaRows = await sql<
+    {
+      membership_id: string;
+      user_id: string;
+      name: string;
+      email: string;
+      is_admin: boolean;
+      manager_id: string | null;
+    }[]
+  >`
     select m.id as membership_id, u.id as user_id, u.name, u.email, m.is_admin, m.manager_id
     from public.memberships m
     join public.users u on u.id = m.user_id
@@ -122,7 +136,11 @@ async function resolveSandbox(
     order by m.is_admin desc, m.created_at asc
   `;
   if (personaRows.length === 0) {
-    throw new ApiError(401, "SANDBOX_UNAVAILABLE", "La démonstration est en cours de préparation. Réessayez dans un instant.");
+    throw new ApiError(
+      401,
+      "SANDBOX_UNAVAILABLE",
+      "La démonstration est en cours de préparation. Réessayez dans un instant.",
+    );
   }
   const roleRows = await sql<{ membership_id: string; id: string; name: string }[]>`
     select mr.membership_id, r.id, r.name
@@ -194,10 +212,18 @@ export function createAuthMiddleware(sql: Sql): AppMiddleware {
         throw new ApiError(401, "SESSION_EXPIRED", "Votre session a expiré. Reconnectez-vous.");
       }
       if (!row.email_verified_at) {
-        throw new ApiError(403, "EMAIL_NOT_VERIFIED", "Confirmez votre adresse e-mail pour continuer.");
+        throw new ApiError(
+          403,
+          "EMAIL_NOT_VERIFIED",
+          "Confirmez votre adresse e-mail pour continuer.",
+        );
       }
       if (!row.membership_id || !row.organization_id || !row.organization_name) {
-        throw new ApiError(403, "NO_WORKSPACE", "Aucun espace de travail n’est associé à ce compte.");
+        throw new ApiError(
+          403,
+          "NO_WORKSPACE",
+          "Aucun espace de travail n’est associé à ce compte.",
+        );
       }
       if (row.membership_status !== "active") {
         throw new ApiError(403, "ACCOUNT_DISABLED", "Votre accès à cet espace a été désactivé.");

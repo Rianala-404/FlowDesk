@@ -79,7 +79,8 @@ export function verifyEmailTemplate(name: string, url: string): EmailContent {
       ],
       buttonLabel: "Confirmer mon adresse",
       buttonUrl: url,
-      footnote: "Si vous n’êtes pas à l’origine de cette inscription, ignorez simplement cet e-mail.",
+      footnote:
+        "Si vous n’êtes pas à l’origine de cette inscription, ignorez simplement cet e-mail.",
     }),
   };
 }
@@ -98,7 +99,8 @@ export function resetPasswordTemplate(name: string, url: string): EmailContent {
       ],
       buttonLabel: "Choisir un nouveau mot de passe",
       buttonUrl: url,
-      footnote: "Si vous n’êtes pas à l’origine de cette demande, votre mot de passe actuel reste inchangé.",
+      footnote:
+        "Si vous n’êtes pas à l’origine de cette demande, votre mot de passe actuel reste inchangé.",
     }),
   };
 }
@@ -122,7 +124,8 @@ export function invitationTemplate(input: {
       ],
       buttonLabel: "Rejoindre l’espace",
       buttonUrl: input.url,
-      footnote: "Ce lien d’invitation expire dans 7 jours. Si vous n’attendiez pas cette invitation, ignorez cet e-mail.",
+      footnote:
+        "Ce lien d’invitation expire dans 7 jours. Si vous n’attendiez pas cette invitation, ignorez cet e-mail.",
     }),
   };
 }
@@ -315,6 +318,9 @@ export async function processOutboxSafely(sql: Sql, config: AppConfig): Promise<
   try {
     await processOutbox(sql, config);
   } catch (error) {
-    console.error("Échec du traitement des e-mails :", error instanceof Error ? error.message : error);
+    console.error(
+      "Échec du traitement des e-mails :",
+      error instanceof Error ? error.message : error,
+    );
   }
 }

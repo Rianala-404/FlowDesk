@@ -21,9 +21,7 @@ export function isValidDateOnly(value: string): boolean {
   if (!year || !month || !day) return false;
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
 
@@ -79,7 +77,8 @@ function validateField(
       if (typeof value !== "number" || !Number.isFinite(value)) {
         return { error: "Nombre attendu." };
       }
-      if (field.type === "amount" && value < 0) return { error: "Le montant ne peut pas être négatif." };
+      if (field.type === "amount" && value < 0)
+        return { error: "Le montant ne peut pas être négatif." };
       const min = field.validation?.min;
       const max = field.validation?.max;
       if (min !== undefined && value < min) {
@@ -114,15 +113,17 @@ export function validateAnswers(
   input: unknown,
   options: ValidateAnswersOptions,
 ): ValidateAnswersResult {
-  const raw = input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
+  const raw =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? (input as Record<string, unknown>)
+      : {};
   const fileFieldIds = new Set(options.fileFieldIds ?? []);
   const errors: AnswerErrors = {};
   const data: FormAnswers = {};
 
   for (const field of form.fields) {
     const rawValue = raw[field.id];
-    const value =
-      rawValue === undefined || rawValue === null ? undefined : (rawValue as FormValue);
+    const value = rawValue === undefined || rawValue === null ? undefined : (rawValue as FormValue);
     const result = validateField(field, value, options, fileFieldIds.has(field.id));
     if (result.error) errors[field.id] = result.error;
     if (result.clean !== undefined) {
@@ -142,7 +143,11 @@ export function getDefaultAnswers(form: FormSchema): FormAnswers {
   for (const field of form.fields) {
     if (field.type === "checkbox") {
       if (field.defaultValue === true) answers[field.id] = true;
-    } else if ("defaultValue" in field && field.defaultValue !== undefined && field.defaultValue !== "") {
+    } else if (
+      "defaultValue" in field &&
+      field.defaultValue !== undefined &&
+      field.defaultValue !== ""
+    ) {
       answers[field.id] = field.defaultValue as FormValue;
     }
   }

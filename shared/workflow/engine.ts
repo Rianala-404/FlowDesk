@@ -82,7 +82,9 @@ function indexWorkflow(workflow: WorkflowDefinition): GraphIndex {
 function singleOutgoing(index: GraphIndex, nodeId: string): WorkflowEdge {
   const edges = index.outgoing.get(nodeId) ?? [];
   if (edges.length !== 1) {
-    throw new EngineError("Le circuit est incohérent : une étape attendue unique possède plusieurs sorties.");
+    throw new EngineError(
+      "Le circuit est incohérent : une étape attendue unique possède plusieurs sorties.",
+    );
   }
   return edges[0]!;
 }
@@ -243,14 +245,7 @@ export function applyApprovalDecision(
   }
   const edge = singleOutgoing(index, node.id);
   const remaining = state.tokens.filter((token) => token.id !== parked.id);
-  return resolve(
-    workflow,
-    form,
-    answers,
-    remaining,
-    [{ id: parked.id, nodeId: edge.to }],
-    newId,
-  );
+  return resolve(workflow, form, answers, remaining, [{ id: parked.id, nodeId: edge.to }], newId);
 }
 
 export interface SimulationStep {

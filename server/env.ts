@@ -32,8 +32,7 @@ function envValue(name: string): string | undefined {
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const nodeEnv = envValue("NODE_ENV") ?? "development";
   const emailDeliveryValue = envValue("EMAIL_DELIVERY");
-  const emailDelivery: "capture" | "brevo" =
-    emailDeliveryValue === "brevo" ? "brevo" : "capture";
+  const emailDelivery: "capture" | "brevo" = emailDeliveryValue === "brevo" ? "brevo" : "capture";
   const config: AppConfig = {
     databaseUrl:
       envValue("DATABASE_URL") ?? "postgres://flowdesk:flowdesk@127.0.0.1:55432/flowdesk",

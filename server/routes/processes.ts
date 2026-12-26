@@ -13,7 +13,11 @@ import {
   type WorkflowDefinition,
   type WorkflowNode,
 } from "../../shared/schemas";
-import { hasWorkflowErrors, validateWorkflow, type WorkflowIssue } from "../../shared/workflow/validate";
+import {
+  hasWorkflowErrors,
+  validateWorkflow,
+  type WorkflowIssue,
+} from "../../shared/workflow/validate";
 import {
   createAuthMiddleware,
   getAuth,
@@ -153,7 +157,11 @@ async function loadVersionWithPublisher(sql: Db, versionId: string): Promise<Ver
   return row;
 }
 
-export async function getProcessDetail(sql: Db, auth: AuthContext, processId: string): Promise<ProcessDetailDTO> {
+export async function getProcessDetail(
+  sql: Db,
+  auth: AuthContext,
+  processId: string,
+): Promise<ProcessDetailDTO> {
   const process = await loadProcess(sql, auth.org.id, processId);
   const isAdmin = auth.membership.isAdmin;
   const versionRows = await loadVersionRows(sql, processId);
@@ -231,18 +239,20 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
 
   routes.get("/", requireAuth, async (c) => {
     const auth = getAuth(c);
-    const rows = await sql<{
-      id: string;
-      name: string;
-      description: string;
-      prefix: string;
-      archived_at: string | Date | null;
-      updated_at: string | Date;
-      published_version_number: number | null;
-      published_at: string | Date | null;
-      draft_version_number: number | null;
-      request_count: number;
-    }[]>`
+    const rows = await sql<
+      {
+        id: string;
+        name: string;
+        description: string;
+        prefix: string;
+        archived_at: string | Date | null;
+        updated_at: string | Date;
+        published_version_number: number | null;
+        published_at: string | Date | null;
+        draft_version_number: number | null;
+        request_count: number;
+      }[]
+    >`
       select p.id, p.name, p.description, p.prefix, p.archived_at, p.updated_at,
              pub.version_number as published_version_number, pub.published_at,
              draft.version_number as draft_version_number,
@@ -299,9 +309,14 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
     const existing = new Set(existingRows.map((row) => row.prefix));
     const prefix = body.prefix ?? derivePrefix(body.name, existing);
     if (existing.has(prefix)) {
-      throw new ApiError(409, "PREFIX_TAKEN", "Ce préfixe de référence est déjà utilisé par un autre processus.", {
-        fields: { prefix: "Préfixe déjà utilisé." },
-      });
+      throw new ApiError(
+        409,
+        "PREFIX_TAKEN",
+        "Ce préfixe de référence est déjà utilisé par un autre processus.",
+        {
+          fields: { prefix: "Préfixe déjà utilisé." },
+        },
+      );
     }
     const workflow = defaultWorkflow();
     let processId: string;
@@ -320,9 +335,14 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
       });
     } catch (error) {
       if ((error as { code?: string }).code === "23505") {
-        throw new ApiError(409, "PREFIX_TAKEN", "Ce préfixe de référence est déjà utilisé par un autre processus.", {
-          fields: { prefix: "Préfixe déjà utilisé." },
-        });
+        throw new ApiError(
+          409,
+          "PREFIX_TAKEN",
+          "Ce préfixe de référence est déjà utilisé par un autre processus.",
+          {
+            fields: { prefix: "Préfixe déjà utilisé." },
+          },
+        );
       }
       throw error;
     }
@@ -343,7 +363,12 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
     const body = await parseJson(
       c,
       z.object({
-        name: z.string().trim().min(2, "Le nom doit contenir au moins 2 caractères").max(120).optional(),
+        name: z
+          .string()
+          .trim()
+          .min(2, "Le nom doit contenir au moins 2 caractères")
+          .max(120)
+          .optional(),
         description: z.string().trim().max(600).optional(),
       }),
     );
@@ -476,9 +501,14 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
     const targetIssues = await validatePublishTargets(sql, auth.org.id, parsedWorkflow.data);
     const issues = [...structuralIssues, ...targetIssues];
     if (hasWorkflowErrors(issues)) {
-      throw new ApiError(422, "VALIDATION_FAILED", "Corrigez les erreurs du circuit avant de publier.", {
-        issues,
-      });
+      throw new ApiError(
+        422,
+        "VALIDATION_FAILED",
+        "Corrigez les erreurs du circuit avant de publier.",
+        {
+          issues,
+        },
+      );
     }
     let publishedId = "";
     await sql.begin(async (tx) => {
@@ -494,7 +524,8 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
         where id = ${draft.id} and status = 'draft'
         returning id
       `;
-      if (!updated) throw conflict("PUBLISH_CONFLICT", "Le brouillon a été modifié entre-temps. Réessayez.");
+      if (!updated)
+        throw conflict("PUBLISH_CONFLICT", "Le brouillon a été modifié entre-temps. Réessayez.");
       publishedId = updated.id;
       await tx`update public.processes set updated_at = now() where id = ${processId}`;
     });
@@ -504,4 +535,3 @@ export function createProcessRoutes(deps: Deps): Hono<AppEnv> {
 
   return routes;
 }
-

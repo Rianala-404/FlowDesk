@@ -4,10 +4,29 @@ import type { FormSchema } from "../schemas";
 
 const form: FormSchema = {
   fields: [
-    { id: "title", type: "short_text", label: "Intitulé", required: true, validation: { minLength: 3, maxLength: 50 } },
-    { id: "amount", type: "amount", label: "Montant", required: true, validation: { min: 100, max: 1000000 } },
+    {
+      id: "title",
+      type: "short_text",
+      label: "Intitulé",
+      required: true,
+      validation: { minLength: 3, maxLength: 50 },
+    },
+    {
+      id: "amount",
+      type: "amount",
+      label: "Montant",
+      required: true,
+      validation: { min: 100, max: 1000000 },
+    },
     { id: "date", type: "date", label: "Date", required: false },
-    { id: "category", type: "select", label: "Catégorie", required: true, options: ["A", "B"], defaultValue: "A" },
+    {
+      id: "category",
+      type: "select",
+      label: "Catégorie",
+      required: true,
+      options: ["A", "B"],
+      defaultValue: "A",
+    },
     { id: "accept", type: "checkbox", label: "J’accepte", required: true },
     { id: "days", type: "number", label: "Jours", required: false, unit: "jours" },
     { id: "receipt", type: "file", label: "Justificatif", required: true },
@@ -22,7 +41,14 @@ describe("validation des réponses", () => {
       { mode: "submit", fileFieldIds: [] },
     );
     expect(result.ok).toBe(false);
-    expect(Object.keys(result.errors).sort()).toEqual(["accept", "amount", "category", "date", "receipt", "title"]);
+    expect(Object.keys(result.errors).sort()).toEqual([
+      "accept",
+      "amount",
+      "category",
+      "date",
+      "receipt",
+      "title",
+    ]);
   });
 
   it("accepte une soumission valide et nettoie les valeurs", () => {

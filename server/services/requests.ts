@@ -165,7 +165,13 @@ async function resolveTarget(
       where id = ${rule.membershipId} and organization_id = ${orgId} and status = 'active'
     `;
     if (rows[0]) {
-      return { assignmentType: "member", membershipId: rows[0].id, roleId: null, fallback: false, targetUnavailable: false };
+      return {
+        assignmentType: "member",
+        membershipId: rows[0].id,
+        roleId: null,
+        fallback: false,
+        targetUnavailable: false,
+      };
     }
   } else if (rule.type === "role") {
     const roleRows = await tx<{ id: string }[]>`
@@ -180,7 +186,13 @@ async function resolveTarget(
         limit 1
       `;
       if (members[0]) {
-        return { assignmentType: "role", membershipId: null, roleId: rule.roleId, fallback: false, targetUnavailable: false };
+        return {
+          assignmentType: "role",
+          membershipId: null,
+          roleId: rule.roleId,
+          fallback: false,
+          targetUnavailable: false,
+        };
       }
     }
   } else {
@@ -203,10 +215,20 @@ async function resolveTarget(
       };
     }
   }
-  return { assignmentType: "fallback_admin", membershipId: null, roleId: null, fallback: true, targetUnavailable: true };
+  return {
+    assignmentType: "fallback_admin",
+    membershipId: null,
+    roleId: null,
+    fallback: true,
+    targetUnavailable: true,
+  };
 }
 
-async function recipientsForTarget(tx: Db, orgId: string, target: ResolvedTarget): Promise<string[]> {
+async function recipientsForTarget(
+  tx: Db,
+  orgId: string,
+  target: ResolvedTarget,
+): Promise<string[]> {
   if (target.assignmentType === "member" || target.assignmentType === "requester_manager") {
     return target.membershipId ? [target.membershipId] : [];
   }
@@ -301,7 +323,8 @@ export function canActOnTask(
   },
 ): boolean {
   if (task.status !== "pending") return false;
-  if (task.assignee_membership_id && task.assignee_membership_id === auth.membership.id) return true;
+  if (task.assignee_membership_id && task.assignee_membership_id === auth.membership.id)
+    return true;
   if (task.assignee_role_id && auth.membership.roleIds.includes(task.assignee_role_id)) return true;
   if (task.fallback && auth.membership.isAdmin) return true;
   return false;
@@ -341,7 +364,11 @@ const REQUEST_JOIN_SELECT = `
   ru.name as requester_name
 `;
 
-export async function submitRequest(deps: Deps, auth: AuthContext, requestId: string): Promise<void> {
+export async function submitRequest(
+  deps: Deps,
+  auth: AuthContext,
+  requestId: string,
+): Promise<void> {
   const { sql, config } = deps;
   await sql.begin(async (tx) => {
     const rows = await tx<RequestJoinRow[]>`
@@ -366,7 +393,10 @@ export async function submitRequest(deps: Deps, auth: AuthContext, requestId: st
       select archived_at from public.processes where id = ${row.process_id}
     `;
     if (archived[0]?.archived_at) {
-      throw conflict("PROCESS_ARCHIVED", "Ce processus est archivé et n’accepte plus de nouvelles demandes.");
+      throw conflict(
+        "PROCESS_ARCHIVED",
+        "Ce processus est archivé et n’accepte plus de nouvelles demandes.",
+      );
     }
     const form = formSchemaSchema.parse(row.form_schema);
     const workflow = workflowSchema.parse(row.workflow);
@@ -378,9 +408,14 @@ export async function submitRequest(deps: Deps, auth: AuthContext, requestId: st
       fileFieldIds: attachmentFields.map((item) => item.field_id),
     });
     if (!validation.ok) {
-      throw new ApiError(422, "VALIDATION_ERROR", "Certaines réponses sont incomplètes ou invalides.", {
-        fields: validation.errors,
-      });
+      throw new ApiError(
+        422,
+        "VALIDATION_ERROR",
+        "Certaines réponses sont incomplètes ou invalides.",
+        {
+          fields: validation.errors,
+        },
+      );
     }
     const state = createRequestState(workflow, form, validation.data);
     const title = computeRequestTitle(form, validation.data, row.process_name);
@@ -395,7 +430,11 @@ export async function submitRequest(deps: Deps, auth: AuthContext, requestId: st
     const reference = `${row.process_prefix}-${year}-${String(counter!.last_value).padStart(6, "0")}`;
     const final = state.outcome !== "pending";
     const nextStatus: RequestStatus =
-      state.outcome === "approved" ? "approved" : state.outcome === "refused" ? "refused" : "pending";
+      state.outcome === "approved"
+        ? "approved"
+        : state.outcome === "refused"
+          ? "refused"
+          : "pending";
     await tx`
       update public.requests
       set reference = ${reference}, title = ${title}, data = ${tx.json(validation.data)},
@@ -491,12 +530,14 @@ async function cancelPendingTasks(
   excludeTaskId: string,
   actorName: string,
 ): Promise<void> {
-  const pending = await tx<{
-    id: string;
-    assignee_membership_id: string | null;
-    assignee_role_id: string | null;
-    fallback: boolean;
-  }[]>`
+  const pending = await tx<
+    {
+      id: string;
+      assignee_membership_id: string | null;
+      assignee_role_id: string | null;
+      fallback: boolean;
+    }[]
+  >`
     select id, assignee_membership_id, assignee_role_id, fallback
     from public.request_tasks
     where request_id = ${requestId} and status = 'pending' and id <> ${excludeTaskId}
@@ -549,7 +590,14 @@ async function finalizeRefused(
 ): Promise<void> {
   const { config } = deps;
   if (context.actorTaskId) {
-    await cancelPendingTasks(tx, auth, context.requestId, context.reference, context.actorTaskId, auth.user.name);
+    await cancelPendingTasks(
+      tx,
+      auth,
+      context.requestId,
+      context.reference,
+      context.actorTaskId,
+      auth.user.name,
+    );
   } else {
     await tx`
       update public.request_tasks set status = 'cancelled', updated_at = now()
@@ -627,19 +675,22 @@ export async function decideRequest(
     `;
     const row = rows[0];
     if (!row) throw notFound("Demande introuvable.");
-    if (row.status === "draft") throw conflict("REQUEST_NOT_SUBMITTED", "Cette demande n’a pas encore été soumise.");
+    if (row.status === "draft")
+      throw conflict("REQUEST_NOT_SUBMITTED", "Cette demande n’a pas encore été soumise.");
     if (row.status === "approved" || row.status === "refused") {
       throw conflict("REQUEST_CLOSED", "Cette demande est déjà clôturée.");
     }
-    const tasks = await tx<{
-      id: string;
-      node_id: string;
-      node_label: string;
-      status: string;
-      assignee_membership_id: string | null;
-      assignee_role_id: string | null;
-      fallback: boolean;
-    }[]>`
+    const tasks = await tx<
+      {
+        id: string;
+        node_id: string;
+        node_label: string;
+        status: string;
+        assignee_membership_id: string | null;
+        assignee_role_id: string | null;
+        fallback: boolean;
+      }[]
+    >`
       select id, node_id, node_label, status, assignee_membership_id, assignee_role_id, fallback
       from public.request_tasks
       where id = ${input.taskId} and request_id = ${requestId}
@@ -782,17 +833,24 @@ export async function addComment(
   const { sql } = deps;
   const comment = rawComment.trim();
   if (comment.length < 1 || comment.length > 1500) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Le commentaire doit contenir entre 1 et 1500 caractères.", {
-      fields: { comment: "1 à 1500 caractères." },
-    });
+    throw new ApiError(
+      422,
+      "VALIDATION_ERROR",
+      "Le commentaire doit contenir entre 1 et 1500 caractères.",
+      {
+        fields: { comment: "1 à 1500 caractères." },
+      },
+    );
   }
   await sql.begin(async (tx) => {
-    const rows = await tx<{
-      id: string;
-      reference: string | null;
-      requester_membership_id: string;
-      status: RequestStatus;
-    }[]>`
+    const rows = await tx<
+      {
+        id: string;
+        reference: string | null;
+        requester_membership_id: string;
+        status: RequestStatus;
+      }[]
+    >`
       select id, reference, requester_membership_id, status from public.requests
       where id = ${requestId} and organization_id = ${auth.org.id}
       for update
@@ -800,12 +858,14 @@ export async function addComment(
     const row = rows[0];
     if (!row) throw notFound("Demande introuvable.");
     if (row.status === "draft") throw notFound("Demande introuvable.");
-    const taskRows = await tx<{
-      status: string;
-      assignee_membership_id: string | null;
-      assignee_role_id: string | null;
-      fallback: boolean;
-    }[]>`
+    const taskRows = await tx<
+      {
+        status: string;
+        assignee_membership_id: string | null;
+        assignee_role_id: string | null;
+        fallback: boolean;
+      }[]
+    >`
       select status, assignee_membership_id, assignee_role_id, fallback
       from public.request_tasks where request_id = ${requestId}
     `;
@@ -813,10 +873,12 @@ export async function addComment(
     const hasTask = taskRows.some(
       (task) =>
         task.assignee_membership_id === auth.membership.id ||
-        (task.assignee_role_id !== null && auth.membership.roleIds.includes(task.assignee_role_id)) ||
+        (task.assignee_role_id !== null &&
+          auth.membership.roleIds.includes(task.assignee_role_id)) ||
         (task.fallback && auth.membership.isAdmin),
     );
-    if (!isRequester && !auth.membership.isAdmin && !hasTask) throw notFound("Demande introuvable.");
+    if (!isRequester && !auth.membership.isAdmin && !hasTask)
+      throw notFound("Demande introuvable.");
     await insertEvent(tx, {
       orgId: auth.org.id,
       requestId,
@@ -933,7 +995,10 @@ export async function listRequests(
   if (!["mine", "assigned", "all"].includes(scope)) {
     throw new ApiError(400, "INVALID_SCOPE", "Vue de demandes inconnue.");
   }
-  if (filters.status && !["draft", "pending", "in_progress", "approved", "refused"].includes(filters.status)) {
+  if (
+    filters.status &&
+    !["draft", "pending", "in_progress", "approved", "refused"].includes(filters.status)
+  ) {
     throw new ApiError(400, "INVALID_STATUS", "Statut inconnu.");
   }
 
@@ -984,21 +1049,23 @@ export async function listRequests(
       ? sql`r.submitted_at asc nulls last, r.id asc`
       : sql`r.updated_at desc, r.id desc`;
 
-  const rows = await sql<{
-    id: string;
-    reference: string | null;
-    title: string;
-    status: RequestStatus;
-    process_id: string;
-    process_name: string;
-    process_prefix: string;
-    requester_membership_id: string;
-    requester_name: string;
-    created_at: string | Date;
-    submitted_at: string | Date | null;
-    decided_at: string | Date | null;
-    updated_at: string | Date;
-  }[]>`
+  const rows = await sql<
+    {
+      id: string;
+      reference: string | null;
+      title: string;
+      status: RequestStatus;
+      process_id: string;
+      process_name: string;
+      process_prefix: string;
+      requester_membership_id: string;
+      requester_name: string;
+      created_at: string | Date;
+      submitted_at: string | Date | null;
+      decided_at: string | Date | null;
+      updated_at: string | Date;
+    }[]
+  >`
     select r.id, r.reference, r.title, r.status, r.process_id,
            p.name as process_name, p.prefix as process_prefix,
            r.requester_membership_id, ru.name as requester_name,
@@ -1011,7 +1078,10 @@ export async function listRequests(
     order by ${orderBy}
     limit 100
   `;
-  const taskMap = await loadTasksForRequests(sql, rows.map((row) => row.id));
+  const taskMap = await loadTasksForRequests(
+    sql,
+    rows.map((row) => row.id),
+  );
   const requests: RequestListItemDTO[] = rows.map((row) => {
     const pendingTasks: PendingTaskSummaryDTO[] = (taskMap.get(row.id) ?? [])
       .filter((task) => task.status === "pending")
@@ -1115,20 +1185,23 @@ export async function getRequestDetail(
     resolvedAt: toIso(task.resolved_at),
     comment: task.comment,
     createdAt: toIso(task.created_at)!,
-    canAct: !isDraft && row.status !== "approved" && row.status !== "refused" && canActOnTask(auth, task),
+    canAct:
+      !isDraft && row.status !== "approved" && row.status !== "refused" && canActOnTask(auth, task),
   }));
 
-  const eventRows = await sql<{
-    id: string;
-    type: string;
-    node_id: string | null;
-    label: string | null;
-    comment: string | null;
-    actor_membership_id: string | null;
-    actor_name: string | null;
-    payload: Record<string, unknown>;
-    created_at: string | Date;
-  }[]>`
+  const eventRows = await sql<
+    {
+      id: string;
+      type: string;
+      node_id: string | null;
+      label: string | null;
+      comment: string | null;
+      actor_membership_id: string | null;
+      actor_name: string | null;
+      payload: Record<string, unknown>;
+      created_at: string | Date;
+    }[]
+  >`
     select e.id::text as id, e.type, e.node_id, e.label, e.comment, e.actor_membership_id,
            au.name as actor_name, e.payload, e.created_at
     from public.request_events e
@@ -1149,14 +1222,16 @@ export async function getRequestDetail(
     createdAt: toIso(event.created_at)!,
   }));
 
-  const attachmentRows = await sql<{
-    id: string;
-    field_id: string;
-    file_name: string;
-    mime_type: string;
-    size_bytes: number;
-    created_at: string | Date;
-  }[]>`
+  const attachmentRows = await sql<
+    {
+      id: string;
+      field_id: string;
+      file_name: string;
+      mime_type: string;
+      size_bytes: number;
+      created_at: string | Date;
+    }[]
+  >`
     select id, field_id, file_name, mime_type, size_bytes, created_at
     from public.attachments where request_id = ${requestId} order by created_at asc
   `;

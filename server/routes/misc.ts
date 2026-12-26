@@ -15,6 +15,7 @@ import type { Sql } from "../db";
 import type { Deps } from "../deps";
 import { ApiError, notFound } from "../errors";
 import { assertUuid, clientKey, createRateLimiter, toIso } from "../http";
+import { processOutbox } from "../emails";
 import { randomToken, sha256Hex } from "../security";
 import { ensureDemoOrganization, resetDemoOrganization } from "../seed";
 import { listRequests } from "../services/requests";
@@ -67,7 +68,9 @@ async function loadMyTasks(sql: Sql, auth: AuthContext): Promise<TaskQueueItemDT
     processName: row.process_name,
     requesterName: row.requester_name,
     nodeLabel: row.node_label,
-    assigneeLabel: row.fallback ? "Administrateurs" : row.role_name ?? row.member_name ?? "Collaborateur",
+    assigneeLabel: row.fallback
+      ? "Administrateurs"
+      : (row.role_name ?? row.member_name ?? "Collaborateur"),
     createdAt: toIso(row.created_at)!,
     submittedAt: toIso(row.submitted_at),
     fallback: row.fallback,
@@ -82,14 +85,16 @@ async function loadAdminStats(
   byProcess: ProcessStatDTO[];
   recentActivity: ActivityItemDTO[];
 }> {
-  const statRows = await sql<{
-    submitted: number;
-    pending: number;
-    in_progress: number;
-    approved: number;
-    refused: number;
-    avg_hours: string | number | null;
-  }[]>`
+  const statRows = await sql<
+    {
+      submitted: number;
+      pending: number;
+      in_progress: number;
+      approved: number;
+      refused: number;
+      avg_hours: string | number | null;
+    }[]
+  >`
     select count(*)::int as submitted,
            count(*) filter (where status = 'pending')::int as pending,
            count(*) filter (where status = 'in_progress')::int as in_progress,
@@ -104,7 +109,8 @@ async function loadAdminStats(
   const approved = row?.approved ?? 0;
   const refused = row?.refused ?? 0;
   const decided = approved + refused;
-  const avg = row?.avg_hours === null || row?.avg_hours === undefined ? null : Number(row.avg_hours);
+  const avg =
+    row?.avg_hours === null || row?.avg_hours === undefined ? null : Number(row.avg_hours);
   const stats: DashboardStatsDTO = {
     submitted: row?.submitted ?? 0,
     pending: row?.pending ?? 0,
@@ -116,16 +122,18 @@ async function loadAdminStats(
     avgProcessingHours: avg !== null && Number.isFinite(avg) ? avg : null,
   };
 
-  const processRows = await sql<{
-    process_id: string;
-    name: string;
-    prefix: string;
-    submitted: number;
-    pending: number;
-    in_progress: number;
-    approved: number;
-    refused: number;
-  }[]>`
+  const processRows = await sql<
+    {
+      process_id: string;
+      name: string;
+      prefix: string;
+      submitted: number;
+      pending: number;
+      in_progress: number;
+      approved: number;
+      refused: number;
+    }[]
+  >`
     select p.id as process_id, p.name, p.prefix,
            count(r.id)::int as submitted,
            count(r.id) filter (where r.status = 'pending')::int as pending,
@@ -149,17 +157,19 @@ async function loadAdminStats(
     refused: item.refused,
   }));
 
-  const activityRows = await sql<{
-    id: string;
-    request_id: string;
-    reference: string | null;
-    title: string;
-    type: string;
-    label: string | null;
-    comment: string | null;
-    actor_name: string | null;
-    created_at: string | Date;
-  }[]>`
+  const activityRows = await sql<
+    {
+      id: string;
+      request_id: string;
+      reference: string | null;
+      title: string;
+      type: string;
+      label: string | null;
+      comment: string | null;
+      actor_name: string | null;
+      created_at: string | Date;
+    }[]
+  >`
     select e.id::text as id, e.request_id, r.reference, r.title, e.type, e.label, e.comment,
            au.name as actor_name, e.created_at
     from public.request_events e
@@ -193,16 +203,20 @@ export function createNotificationRoutes(deps: Deps): Hono<AppEnv> {
   routes.get("/", requireAuth, async (c) => {
     const auth = getAuth(c);
     const limitParam = Number(c.req.query("limit") ?? "30");
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.trunc(limitParam), 1), 60) : 30;
-    const rows = await sql<{
-      id: string;
-      type: string;
-      request_id: string | null;
-      title: string;
-      body: string;
-      read_at: string | Date | null;
-      created_at: string | Date;
-    }[]>`
+    const limit = Number.isFinite(limitParam)
+      ? Math.min(Math.max(Math.trunc(limitParam), 1), 60)
+      : 30;
+    const rows = await sql<
+      {
+        id: string;
+        type: string;
+        request_id: string | null;
+        title: string;
+        body: string;
+        read_at: string | Date | null;
+        created_at: string | Date;
+      }[]
+    >`
       select id, type, request_id, title, body, read_at, created_at
       from public.notifications
       where recipient_membership_id = ${auth.membership.id} and organization_id = ${auth.org.id}
@@ -263,16 +277,18 @@ export function createDashboardRoutes(deps: Deps): Hono<AppEnv> {
     const myTasks = await loadMyTasks(sql, auth);
     const adminData = auth.membership.isAdmin ? await loadAdminStats(sql, auth.org.id) : null;
 
-    const decisionRows = await sql<{
-      id: string;
-      request_id: string;
-      reference: string | null;
-      title: string;
-      type: string;
-      label: string | null;
-      comment: string | null;
-      created_at: string | Date;
-    }[]>`
+    const decisionRows = await sql<
+      {
+        id: string;
+        request_id: string;
+        reference: string | null;
+        title: string;
+        type: string;
+        label: string | null;
+        comment: string | null;
+        created_at: string | Date;
+      }[]
+    >`
       select e.id::text as id, e.request_id, r.reference, r.title, e.type, e.label, e.comment, e.created_at
       from public.request_events e
       join public.requests r on r.id = e.request_id
@@ -293,8 +309,12 @@ export function createDashboardRoutes(deps: Deps): Hono<AppEnv> {
     }));
 
     const mine = await listRequests(sql, auth, { scope: "mine" });
-    const open = mine.requests.filter((item) => ["draft", "pending", "in_progress"].includes(item.status));
-    const recent = mine.requests.filter((item) => item.status === "approved" || item.status === "refused").slice(0, 5);
+    const open = mine.requests.filter((item) =>
+      ["draft", "pending", "in_progress"].includes(item.status),
+    );
+    const recent = mine.requests
+      .filter((item) => item.status === "approved" || item.status === "refused")
+      .slice(0, 5);
     const counts: Record<RequestStatus, number> = {
       draft: 0,
       pending: 0,
@@ -309,7 +329,9 @@ export function createDashboardRoutes(deps: Deps): Hono<AppEnv> {
     `;
     for (const row of countRows) counts[row.status] = row.count;
 
-    const processRows = await sql<{ id: string; name: string; description: string; prefix: string }[]>`
+    const processRows = await sql<
+      { id: string; name: string; description: string; prefix: string }[]
+    >`
       select p.id, p.name, p.description, p.prefix
       from public.processes p
       join public.process_versions v on v.process_id = p.id and v.status = 'published'
@@ -354,16 +376,25 @@ export function createSandboxRoutes(deps: Deps): Hono<AppEnv> {
 }
 
 export function createInternalRoutes(deps: Deps): Hono<AppEnv> {
-  const { config } = deps;
+  const { sql, config } = deps;
   const routes = new Hono<AppEnv>();
 
-  routes.post("/demo-reset", async (c) => {
-    const provided = c.req.header("x-demo-reset-token") ?? "";
+  const assertInternalToken = (provided: string | undefined): void => {
     if (!config.demoResetToken || provided !== config.demoResetToken) {
-      throw new ApiError(403, "FORBIDDEN", "Jeton de réinitialisation invalide.");
+      throw new ApiError(403, "FORBIDDEN", "Jeton interne invalide.");
     }
+  };
+
+  routes.post("/demo-reset", async (c) => {
+    assertInternalToken(c.req.header("x-demo-reset-token") ?? "");
     await resetDemoOrganization(deps);
     return c.json({ ok: true });
+  });
+
+  routes.post("/process-outbox", async (c) => {
+    assertInternalToken(c.req.header("x-demo-reset-token") ?? "");
+    const processed = await processOutbox(sql, config);
+    return c.json({ ok: true, processed });
   });
 
   return routes;
@@ -388,15 +419,17 @@ export function createMetaRoutes(deps: Deps): Hono<AppEnv> {
   routes.get("/dev/mail", async (c) => {
     if (!config.devMail) throw notFound();
     const to = c.req.query("to")?.trim().toLowerCase();
-    const rows = await sql<{
-      id: string;
-      to_email: string;
-      subject: string;
-      html: string;
-      text: string;
-      status: string;
-      created_at: string | Date;
-    }[]>`
+    const rows = await sql<
+      {
+        id: string;
+        to_email: string;
+        subject: string;
+        html: string;
+        text: string;
+        status: string;
+        created_at: string | Date;
+      }[]
+    >`
       select id, to_email, subject, html, text, status, created_at
       from public.email_outbox
       where (${to ?? null}::text is null or lower(to_email) = ${to ?? null})

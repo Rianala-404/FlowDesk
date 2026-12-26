@@ -1,4 +1,4 @@
-import type { AssigneeRule, ConditionOperator, FieldType } from "./schemas";
+import type { AssigneeRule, ConditionOperator, FieldType, WorkflowNode } from "./schemas";
 
 export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   short_text: "Texte court",
@@ -69,11 +69,46 @@ export function operatorNeedsValue(operator: ConditionOperator): boolean {
   return operator !== "is_true" && operator !== "is_false";
 }
 
+export function nodeTypeLabel(node: WorkflowNode): string {
+  switch (node.type) {
+    case "start":
+      return "Départ";
+    case "approval":
+      return "Validation";
+    case "condition":
+      return "Condition";
+    case "fork":
+      return "Répartition parallèle";
+    case "join":
+      return "Regroupement";
+    case "end":
+      return node.outcome === "approved" ? "Fin approuvée" : "Fin refusée";
+  }
+}
+
+export function nodeDisplayLabel(node: WorkflowNode): string {
+  if (node.label && node.label.trim()) return node.label;
+  switch (node.type) {
+    case "start":
+      return "Soumission";
+    case "approval":
+      return "Validation";
+    case "condition":
+      return "Condition";
+    case "fork":
+      return "Répartition parallèle";
+    case "join":
+      return "Regroupement";
+    case "end":
+      return node.outcome === "approved" ? "Demande approuvée" : "Demande refusée";
+  }
+}
+
 export function describeAssignee(
   assignee: AssigneeRule,
   names?: { memberName?: string; roleName?: string },
 ): string {
   if (assignee.type === "requester_manager") return "Responsable du demandeur";
-  if (assignee.type === "role") return names?.roleName ?? "Rôle";
-  return names?.memberName ?? "Collaborateur";
+  if (assignee.type === "role") return `Rôle · ${names?.roleName ?? "Rôle"}`;
+  return `Collaborateur · ${names?.memberName ?? "Collaborateur"}`;
 }

@@ -102,7 +102,10 @@ const selectFieldSchema = z.object({
     .array(z.string().trim().min(1, "Option vide").max(80))
     .min(1, "Ajoutez au moins une option")
     .max(LIMITS.selectOptions)
-    .refine((options) => new Set(options).size === options.length, "Les options doivent être uniques"),
+    .refine(
+      (options) => new Set(options).size === options.length,
+      "Les options doivent être uniques",
+    ),
   defaultValue: z.string().max(80).optional(),
 });
 
@@ -173,7 +176,11 @@ export const formSchemaSchema = z
           });
         }
       }
-      if (field.type === "select" && field.defaultValue && !field.options.includes(field.defaultValue)) {
+      if (
+        field.type === "select" &&
+        field.defaultValue &&
+        !field.options.includes(field.defaultValue)
+      ) {
         ctx.addIssue({
           code: "custom",
           path: ["fields", index, "defaultValue"],

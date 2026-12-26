@@ -42,7 +42,9 @@ export function notFound(message = "Ressource introuvable."): ApiError {
   return new ApiError(404, "NOT_FOUND", message);
 }
 
-export function forbidden(message = "Vous n’avez pas les droits nécessaires pour cette action."): ApiError {
+export function forbidden(
+  message = "Vous n’avez pas les droits nécessaires pour cette action.",
+): ApiError {
   return new ApiError(403, "FORBIDDEN", message);
 }
 
